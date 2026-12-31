@@ -759,9 +759,10 @@
   </div>
 </div>
 
-<!-- Three.js r128 & OrbitControls -->
+<!-- Three.js r128, OrbitControls & STLLoader -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
 
 <script>
 (function () {
@@ -1087,6 +1088,89 @@
       // Cross brace
       addBox(parent, 0.04, 0.04, zHalf * 2, legMat, x, 0.22, 0, 'chassis');
     }
+  }
+
+  // ==================== REAL FREECAD 8-LANE MANUFACTURING CAD ASSEMBLY (Lazy Loaded) ====================
+  const cadStationGroup = new THREE.Group();
+  cadStationGroup.visible = false;
+  scene.add(cadStationGroup);
+
+  const cadMats = {
+    chassis: makeMat('#59615d', 0.62, 0.35, { side: THREE.DoubleSide }),
+    rails: makeMat('#aab2b8', 0.28, 0.85, { side: THREE.DoubleSide }),
+    discs: makeMat('#c2c9ce', 0.18, 0.94, { side: THREE.DoubleSide }),
+    motors: makeMat('#3b4652', 0.48, 0.58, { side: THREE.DoubleSide }),
+    bearings: makeMat('#2f5d8a', 0.42, 0.45, { side: THREE.DoubleSide }),
+    gears: makeMat('#c4a05c', 0.32, 0.78, { side: THREE.DoubleSide }),
+    sprockets: makeMat('#9aa1a6', 0.34, 0.80, { side: THREE.DoubleSide }),
+    handwheels: makeMat('#b53d37', 0.42, 0.22, { side: THREE.DoubleSide }),
+    scales: makeMat('#d17a36', 0.45, 0.35, { side: THREE.DoubleSide }),
+    fingers: makeMat('#d0a23c', 0.58, 0.12, { side: THREE.DoubleSide }),
+    belts: makeMat('#1e1e1e', 0.85, 0.08, { side: THREE.DoubleSide }),
+    guards: makeMat('#b4b9bc', 0.30, 0.45, { transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+  };
+
+  const CAD_PARTS = [
+    'chassis', 'rails', 'discs', 'motors', 'bearings',
+    'gears', 'sprockets', 'handwheels', 'scales', 'fingers', 'belts', 'guards'
+  ];
+
+  let cadLoaded = false;
+  let cadLoading = false;
+
+  function loadFreeCADStation() {
+    if (cadLoaded || cadLoading) return;
+    if (typeof THREE.STLLoader === 'undefined') {
+      showStageInfo('تعذر تحميل STLLoader', 'يرجى تحديث الصفحة أو التحقق من الاتصال بالإنترنت.', '');
+      return;
+    }
+    cadLoading = true;
+    showStageInfo('جارٍ تحميل تصميم FreeCAD التصنيعي...', 'يتم الآن تحميل موديول الـ 8 مسارات (التروس المسنّنة، تروس الجنزير، طارات الضبط Tr16×4، والصوابع الممتدة 118 مم).', '<span>المصدر: Garlic_Cutting_Module_4Lane.FCStd</span><span>0 / ' + CAD_PARTS.length + '</span>');
+
+    const loader = new THREE.STLLoader();
+    const modLeft = new THREE.Group();   // Module 0 at Z = -1.65 (gearmotor on outer -Z)
+    const modRight = new THREE.Group();  // Module 1 at Z = +1.65 (mirrored -> gearmotor on outer +Z)
+    modLeft.position.set(X_CUT_CENTER, Y_RAIL, -1.65);
+    modRight.position.set(X_CUT_CENTER, Y_RAIL, 1.65);
+    modRight.scale.z = -1; // mirror so gearmotor sits cleanly on outer side!
+    cadStationGroup.add(modLeft);
+    cadStationGroup.add(modRight);
+
+    let doneCount = 0;
+    CAD_PARTS.forEach(function (partKey) {
+      loader.load(
+        'cad_models/' + partKey + '.stl',
+        function (geo) {
+          geo.computeVertexNormals();
+          const mat = cadMats[partKey];
+          [modLeft, modRight].forEach(function (mGrp) {
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.scale.set(0.001, 0.001, 0.001); // mm -> meters
+            mesh.rotation.x = -Math.PI / 2;      // FreeCAD Z-up -> Three.js Y-up
+            mesh.castShadow = partKey !== 'guards';
+            mesh.receiveShadow = true;
+            mGrp.add(mesh);
+          });
+          doneCount++;
+          if (doneCount < CAD_PARTS.length) {
+            showStageInfo('جارٍ تحميل تصميم FreeCAD التصنيعي...', 'تم تحميل ' + doneCount + ' من ' + CAD_PARTS.length + ' أجزاء...', '<span>المصدر: FreeCAD 1.1.3</span><span>' + Math.round((doneCount / CAD_PARTS.length) * 100) + '%</span>');
+          } else {
+            cadLoaded = true;
+            cadLoading = false;
+            showStageInfo(
+              'وحدة الاستعدال والقص — تصميم FreeCAD التصنيعي (8 مسارات)',
+              'موديولان متقابلان بممر أوسط صافي 1.80 م للعمال الجالسين. يشمل تروس مسنّنة حقيقية (m=3, z=18/36)، 8 تروس جنزير (ISO 08B)، ميكانزم رفع دقيق Tr16×4 بطارات حمراء ومسطرة قياس (2.5 لفة = 1 سم)، وصوابع دفع صفراء ممتدة 118 مم فوق القضبان.',
+              '<span>المصدر: FreeCAD 1.1.3 (.FCStd / .STEP)</span><span>جاهز للمراجعة التصنيعية</span>'
+            );
+          }
+        },
+        undefined,
+        function () {
+          doneCount++;
+          if (doneCount === CAD_PARTS.length) cadLoading = false;
+        }
+      );
+    });
   }
 
   // ==================== BUILD LINE ROOT ====================
@@ -1963,6 +2047,8 @@
       document.querySelectorAll('.stage-btn').forEach(function (el) { el.classList.remove('active'); });
       b.classList.add('active');
       appState.activeStage = st.num;
+      lineGroup.visible = true;
+      cadStationGroup.visible = false;
       tweenCamera(st.camPos, st.camTarget, 0.95);
       showStageInfo(
         'المرحلة ' + st.num + ': ' + st.name,
@@ -1985,6 +2071,8 @@
     appState.viewMode = 'line';
     appState.sectionCut = false;
     document.getElementById('btn-section').classList.remove('active');
+    lineGroup.visible = true;
+    cadStationGroup.visible = false;
     applyMechanicalParams();
     tweenCamera([1.5, 9.2, 19.5], [1.2, 0.9, 0], 1.0);
     showStageInfo('نظرة عامة على الخط كاملًا', 'المراحل الـ11 من استقبال الجامبو وحتى ماكينة التحجيم الموجودة، ضمن مساحة تقديرية 30 × 7 متر مع سير مخلفات وشفط بسيكلون.', '<span>8 مسارات (موديولين × 4)</span><span>30 × 7 م</span>');
@@ -1993,13 +2081,25 @@
   document.getElementById('btn-view-station').addEventListener('click', function () {
     setViewBtn('btn-view-station');
     appState.viewMode = 'station';
-    tweenCamera([6.3, 2.55, 4.1], [6.3, 1.02, 0], 0.95);
-    showStageInfo('محطة القص — 8 مسارات', 'موديولان × 4 مسارات (خطوة 300 مم). لكل قرص موتور مستقل (16 موتور، 5.9–8.8 kW) مع وحدة كراسي وكوبلن مرن وهود شفط للسيكلون.', '<span>X=-230 (سفلي) | X=+220 (علوي)</span><span>Z=-80 مم</span>');
+    // Switch cleanly to the exact FreeCAD manufacturing 8-lane CAD assembly!
+    lineGroup.visible = false;
+    cadStationGroup.visible = true;
+    loadFreeCADStation();
+    tweenCamera([X_CUT_CENTER + 3.2, 2.85, 5.4], [X_CUT_CENTER - 0.65, 0.90, 0], 0.95);
+    if (cadLoaded) {
+      showStageInfo(
+        'وحدة الاستعدال والقص — تصميم FreeCAD التصنيعي (8 مسارات)',
+        'موديولان متقابلان بممر أوسط صافي 1.80 م للعمال الجالسين. يشمل تروس مسنّنة حقيقية (m=3, z=18/36)، 8 تروس جنزير (ISO 08B)، ميكانزم رفع دقيق Tr16×4 بطارات حمراء ومسطرة قياس (2.5 لفة = 1 سم)، وصوابع دفع صفراء ممتدة 118 مم فوق القضبان.',
+        '<span>المصدر: FreeCAD 1.1.3 (.FCStd / .STEP)</span><span>جاهز للمراجعة التصنيعية</span>'
+      );
+    }
   });
 
   document.getElementById('btn-view-single').addEventListener('click', function () {
     setViewBtn('btn-view-single');
     appState.viewMode = 'single';
+    lineGroup.visible = true;
+    cadStationGroup.visible = false;
     appState.showLabels = true;
     document.getElementById('btn-labels').classList.add('active');
     tweenCamera([X_CUT_CENTER + 0.08, Y_RAIL + 0.38, HERO_LANE_Z + 0.98], [X_CUT_CENTER, Y_RAIL + 0.02, HERO_LANE_Z - 0.02], 0.95);

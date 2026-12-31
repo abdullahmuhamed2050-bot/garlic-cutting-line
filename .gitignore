@@ -1,5 +1,9 @@
-# Internal specification documents
+# Internal specification & heavy source CAD files
 *.docx
 *.doc
+*.FCStd
+*.FCBak
+*.step
+*.stp
 .DS_Store
 Thumbs.db
