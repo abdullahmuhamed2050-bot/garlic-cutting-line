@@ -19,6 +19,8 @@
 | **نموذج FreeCAD التصنيعي** | `freecad/Garlic_Cutting_Module_4Lane.FCStd` (`~656 KB`) | **محلي فقط** (62 جسمًا صلبًا بارامتريًا + جدول `Params` — **كل الأجزاء متصلة هيكليًا بدون أجزاء طائرة**) |
 | **ملف التصنيع القياسي STEP** | `freecad/Garlic_Cutting_Module_4Lane.step` (`~20.1 MB`) | **محلي فقط** (جاهز لمراجعة المصنع والـ CAM) |
 | **مجسمات الويب المُصدَّرة من FreeCAD** | `web/cad_models/*.stl` (12 ملف STL ثنائي، `~10.89 MB`) | مرفوعة على GitHub وتُحمَّل كسولًا عند الضغط على `محطة القص (8)` |
+| **فيديو التجميع / Exploded View** | `renders/garlic_cutting_assembly.mp4` (`~880 KB`, `1280×720`, `24 fps`) | فيديو Blender 5.2 يُظهر فك وتجميع أجزاء وحدة القص الـ 12 بالتسلسل التصنيعي |
+| **صورة الـ Exploded View** | `renders/exploded_hero.png` (`1280×720`) | لقطة ثابتة عالية الدقة لجميع الأجزاء مفكّكة |
 | **ملف التجاهل** | `.gitignore` | يستبعد `*.docx`, `*.FCStd`, `*.FCBak`, `*.step`, `*.stp` |
 
 ### هيكل المجلدات المنظّم
@@ -26,6 +28,7 @@
 f:\Cutting\
 ├── docs\                 # وثيقة المواصفات الأصلية (.docx - محلي فقط)
 ├── freecad\              # ملفات FreeCAD والتصنيع (.FCStd, .FCBak, .step - محلي فقط)
+├── renders\              # فيديو التجميع (MP4) وصورة الـ Exploded View (PNG)
 ├── web\                  # ملفات الموقع المنشور على Vercel (rootDirectory = "web")
 │   ├── index.html
 │   └── cad_models\       # 12 ملف STL ثنائي لزر محطة القص (8)
@@ -166,4 +169,5 @@ f:\Cutting\
 | 2026-12-31 | إنشاء وتحديث `PROJECT_HANDOFF.md` بملاحظات الوكيل الفنية وسجل التحديثات. | `PROJECT_HANDOFF.md` |
 | 2026-12-31 | تنظيم هيكل المشروع إلى مجلدات (`docs/`, `freecad/`, `web/`) وضبط `rootDirectory: "web"` في Vercel. | `docs/`, `freecad/`, `web/`, `README.md`, `PROJECT_HANDOFF.md` |
 | 2026-12-31 | **إصلاح اتصال الأجزاء الطائرة في FreeCAD (v3 — 62 جسمًا صلبًا):** إضافة حوامل مجاري الجنزير الرأسية، كمرة تحميل مستمرة لجميع كراسي `UCP205` (الدخول والخروج)، جسر تثبيت لكراسي `UCF205` السفلية، 16 عمود تثبيت لكراسي `UCF205` العلوية، أرجل وعوارض حمل سيور التثبيت، أذرع تثبيت أغطية الأقراص، تعليق هود الشفط بالبوابة، وألسنة تثبيت غطاء التروس + إعادة تصدير `.FCStd`/`.step`/`web/cad_models/*.stl`. | `freecad/*`, `web/cad_models/*.stl`, `PROJECT_HANDOFF.md` |
+| 2026-12-31 | **إنتاج فيديو التجميع (`Exploded → Assembled`) في Blender 5.2:** ريندر `BLENDER_WORKBENCH` (`1280×720`, `24 fps`, `144 إطار`, `H.264 MP4`، `880 KB`) + لقطة ثابتة عالية الدقة لجميع المجموعات مفكّكة. | `renders/garlic_cutting_assembly.mp4`, `renders/exploded_hero.png`, `PROJECT_HANDOFF.md` |
 
