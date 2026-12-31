@@ -13,13 +13,26 @@
 |---|---|---|
 | **الموقع المباشر (للعرض على الإدارة)** | https://garlic-cutting-line.vercel.app | مفتوح للعامة (بدون تسجيل دخول `SSO Protection` معطّلة) |
 | **مستودع GitHub** | https://github.com/abdullahmuhamed2050-bot/garlic-cutting-line | فرع `main` مربوط تلقائيًا بـ Vercel (`Auto Deploy`) |
-| **مشروع Vercel** | `garlic-cutting-line` (فريق `filfil1` / ID: `prj_0tDciFA2Om9voQchWr5j7nZGVhT0`) | أي `git push` على `main` ينشر فورًا |
-| **وثيقة البيانات والمتطلبات الأصلية** | `خط قص وتنظيف الثوم بيانات المشروع وPrompt التصميم.docx` | **محلي فقط** (مستبعد عبر `.gitignore`) |
-| **صفحة الويب التفاعلية (3D)** | `index.html` | ملف HTML واحد (`Three.js r128` + `OrbitControls` + `STLLoader`) |
-| **نموذج FreeCAD التصنيعي** | `Garlic_Cutting_Module_4Lane.FCStd` (`~620 KB`) | **محلي فقط** (55 جسمًا صلبًا بارامتريًا + جدول `Params`) |
-| **ملف التصنيع القياسي STEP** | `Garlic_Cutting_Module_4Lane.step` (`~17.9 MB`) | **محلي فقط** (جاهز لمراجعة المصنع والـ CAM) |
-| **مجسمات الويب المُصدَّرة من FreeCAD** | `cad_models/*.stl` (12 ملف STL ثنائي، `~10.33 MB`) | مرفوعة على GitHub وتُحمَّل كسولًا عند الضغط على `محطة القص (8)` |
+| **مشروع Vercel** | `garlic-cutting-line` (فريق `filfil1` / ID: `prj_0tDciFA2Om9voQchWr5j7nZGVhT0`) | `rootDirectory: "web"` — أي `git push` على `main` ينشر فورًا |
+| **وثيقة البيانات والمتطلبات الأصلية** | `docs/خط قص وتنظيف الثوم بيانات المشروع وPrompt التصميم.docx` | **محلي فقط** (مستبعد عبر `.gitignore`) |
+| **صفحة الويب التفاعلية (3D)** | `web/index.html` | ملف HTML واحد (`Three.js r128` + `OrbitControls` + `STLLoader`) |
+| **نموذج FreeCAD التصنيعي** | `freecad/Garlic_Cutting_Module_4Lane.FCStd` (`~620 KB`) | **محلي فقط** (55 جسمًا صلبًا بارامتريًا + جدول `Params`) |
+| **ملف التصنيع القياسي STEP** | `freecad/Garlic_Cutting_Module_4Lane.step` (`~17.9 MB`) | **محلي فقط** (جاهز لمراجعة المصنع والـ CAM) |
+| **مجسمات الويب المُصدَّرة من FreeCAD** | `web/cad_models/*.stl` (12 ملف STL ثنائي، `~10.33 MB`) | مرفوعة على GitHub وتُحمَّل كسولًا عند الضغط على `محطة القص (8)` |
 | **ملف التجاهل** | `.gitignore` | يستبعد `*.docx`, `*.FCStd`, `*.FCBak`, `*.step`, `*.stp` |
+
+### هيكل المجلدات المنظّم
+```text
+f:\Cutting\
+├── docs\                 # وثيقة المواصفات الأصلية (.docx - محلي فقط)
+├── freecad\              # ملفات FreeCAD والتصنيع (.FCStd, .FCBak, .step - محلي فقط)
+├── web\                  # ملفات الموقع المنشور على Vercel (rootDirectory = "web")
+│   ├── index.html
+│   └── cad_models\       # 12 ملف STL ثنائي لزر محطة القص (8)
+├── .gitignore
+├── PROJECT_HANDOFF.md
+└── README.md
+```
 
 ---
 
@@ -151,4 +164,5 @@
 | 2026-12-31 | تصميم موديول 4 مسارات تصنيعي كامل في **FreeCAD 1.1.3** مع تروس حقيقية `m=3, z=18/36`، 8 تروس جنزير `ISO 08B`، ميكانزم رفع دقيق `Tr16×4` + `2×Ø16` + طارات حمراء + مسطرة قياس، وتطويل الصوابع الصفراء إلى `118 مم`. | `Garlic_Cutting_Module_4Lane.FCStd`, `.step` |
 | 2026-12-31 | تصدير `12` ملف STL ثنائي من FreeCAD ودمجها كسولًا داخل زر `محطة القص (8)` في الويب والنشر على Vercel (`READY`). | `cad_models/*.stl`, `index.html` |
 | 2026-12-31 | إنشاء وتحديث `PROJECT_HANDOFF.md` بملاحظات الوكيل الفنية وسجل التحديثات. | `PROJECT_HANDOFF.md` |
+| 2026-12-31 | تنظيم هيكل المشروع إلى مجلدات (`docs/`, `freecad/`, `web/`) وضبط `rootDirectory: "web"` في Vercel. | `docs/`, `freecad/`, `web/`, `README.md`, `PROJECT_HANDOFF.md` |
 
