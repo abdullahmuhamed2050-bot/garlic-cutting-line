@@ -1,0 +1,2259 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>خط قص وتنظيف الثوم — عرض تفاعلي ثلاثي الأبعاد (تصميم مبدئي)</title>
+<style>
+  :root {
+    --bg: #2e3230;
+    --bg-panel: rgba(46, 50, 48, 0.86);
+    --bg-panel-solid: #363b38;
+    --bg-chip: rgba(89, 97, 93, 0.55);
+    --border: rgba(167, 168, 156, 0.25);
+    --text: #e4e0d6;
+    --text-muted: #a7a89c;
+    --accent: #c98a4b;
+    --accent-dim: rgba(201, 138, 75, 0.22);
+    --steel: #aab2b8;
+    --disc: #b9c1c7;
+    --motor: #3b4652;
+    --bearing: #2f5d8a;
+    --finger: #d0a23c;
+    --chassis: #59615d;
+    --garlic: #cdbcb0;
+    --root: #9c7c48;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  #canvas-container {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+  }
+  canvas { display: block; outline: none; }
+
+  /* Top header bar */
+  .app-header {
+    position: fixed;
+    top: 10px;
+    right: 12px;
+    left: 12px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    pointer-events: none;
+    flex-wrap: wrap;
+  }
+  .brand-card {
+    pointer-events: auto;
+    background: var(--bg-panel);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 8px 14px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.32);
+    max-width: 100%;
+  }
+  .brand-title {
+    font-family: Georgia, "Times New Roman", "Noto Naskh Arabic", serif;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 0.2px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .prelim-badge {
+    font-family: "Segoe UI", Tahoma, sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid rgba(201,138,75,0.55);
+    padding: 1px 8px;
+    border-radius: 999px;
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--bg-panel);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-family: inherit;
+    transition: background 0.16s, border-color 0.16s, color 0.16s, transform 0.1s;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .btn:hover { background: rgba(89, 97, 93, 0.85); border-color: rgba(201,138,75,0.6); }
+  .btn:active { transform: scale(0.97); }
+  .btn.active {
+    background: var(--accent);
+    color: #211f1d;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .btn-accent {
+    background: var(--accent-dim);
+    border-color: rgba(201,138,75,0.65);
+    color: var(--text);
+  }
+  .btn-accent:hover { background: var(--accent); color: #211f1d; }
+
+  /* Floating Stage Explanation Card */
+  .stage-info-card {
+    position: fixed;
+    top: 76px;
+    right: 12px;
+    width: 300px;
+    max-width: calc(100vw - 24px);
+    z-index: 18;
+    background: var(--bg-panel);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 11px 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .stage-info-card.hidden { opacity: 0; pointer-events: none; transform: translateY(-6px); }
+  .stage-info-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .stage-info-title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 14px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .stage-info-close {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+    padding: 0 4px;
+  }
+  .stage-info-close:hover { color: var(--text); }
+  .stage-info-body { font-size: 12px; color: var(--text); }
+  .stage-info-meta {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  /* Live KPI strip on left */
+  .kpi-strip {
+    position: fixed;
+    top: 76px;
+    left: 12px;
+    z-index: 16;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    pointer-events: none;
+  }
+  .kpi-pill {
+    background: var(--bg-panel);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 5px 10px;
+    font-size: 11px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 158px;
+  }
+  .kpi-label { color: var(--text-muted); }
+  .kpi-val { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; direction: ltr; }
+  .kpi-val.warn { color: var(--accent); }
+  .kpi-val.ok { color: #8fb896; }
+
+  /* 3D Projected Dimension Labels */
+  #labels-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .dim-label {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    background: rgba(34, 38, 36, 0.88);
+    color: var(--text);
+    border: 1px solid rgba(201, 138, 75, 0.65);
+    border-radius: 8px;
+    padding: 2px 7px;
+    font-size: 10.5px;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+    direction: ltr;
+  }
+  .dim-label .ar { direction: rtl; color: var(--accent); margin-left: 4px; font-weight: 600; }
+  .dim-label::after {
+    content: "";
+    position: absolute;
+    bottom: -5px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 5px 4px 0 4px;
+    border-style: solid;
+    border-color: rgba(201, 138, 75, 0.7) transparent transparent transparent;
+  }
+
+  /* Bottom semi-transparent dock */
+  .bottom-dock {
+    position: fixed;
+    bottom: 10px;
+    right: 12px;
+    left: 12px;
+    z-index: 20;
+    background: rgba(42, 46, 44, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    transition: transform 0.25s ease;
+    max-height: 46vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .bottom-dock.collapsed .dock-body { display: none; }
+  .dock-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .bottom-dock.collapsed .dock-bar { border-bottom: none; }
+  .dock-tabs {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .dock-tab {
+    cursor: pointer;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 12px;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .dock-tab:hover { color: var(--text); background: var(--bg-chip); }
+  .dock-tab.active {
+    background: var(--accent-dim);
+    border-color: rgba(201,138,75,0.65);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .dock-body {
+    padding: 10px 14px;
+    overflow-y: auto;
+  }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* Stage buttons row */
+  .stages-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .stage-btn {
+    cursor: pointer;
+    background: var(--bg-chip);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 11.5px;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s;
+  }
+  .stage-btn .num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: rgba(228, 224, 214, 0.14);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .stage-btn:hover { border-color: var(--accent); background: rgba(89, 97, 93, 0.85); }
+  .stage-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #211f1d;
+    font-weight: 600;
+  }
+  .stage-btn.active .num { background: rgba(33,31,29,0.2); color: #211f1d; }
+
+  /* Mechanism controls row */
+  .mech-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .mech-group-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-left: 4px;
+  }
+  .isolate-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .iso-chip {
+    cursor: pointer;
+    background: var(--bg-chip);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 11px;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .iso-chip:hover { border-color: var(--accent); }
+  .iso-chip.active {
+    background: var(--bearing);
+    border-color: #4f81b3;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* Sliders grid */
+  .sliders-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    gap: 10px 16px;
+  }
+  .slider-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+  }
+  .slider-head label { color: var(--text); }
+  .slider-head .val { color: var(--accent); font-weight: 700; direction: ltr; font-variant-numeric: tabular-nums; }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 5px;
+    background: rgba(167, 168, 156, 0.25);
+    border-radius: 999px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 15px; height: 15px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid #2e3230;
+    cursor: pointer;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 15px; height: 15px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid #2e3230;
+    cursor: pointer;
+  }
+  .slider-note { font-size: 10px; color: var(--text-muted); }
+
+  /* Management Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(24, 27, 25, 0.72);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    background: #333835;
+    border: 1px solid rgba(201, 138, 75, 0.45);
+    border-radius: 18px;
+    max-width: 780px;
+    width: 100%;
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.55);
+    overflow: hidden;
+  }
+  .modal-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .modal-title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 18px;
+    color: var(--text);
+  }
+  .modal-body {
+    padding: 16px 18px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .notice-box {
+    background: rgba(201, 138, 75, 0.14);
+    border: 1px solid rgba(201, 138, 75, 0.5);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--text);
+  }
+  .notice-box strong { color: var(--accent); }
+  .mgmt-section h3 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 14.5px;
+    color: var(--accent);
+    margin-bottom: 7px;
+  }
+  .mgmt-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 8px;
+  }
+  .mgmt-stat {
+    background: rgba(46, 50, 48, 0.8);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 8px 10px;
+  }
+  .mgmt-stat .k { font-size: 10.5px; color: var(--text-muted); }
+  .mgmt-stat .v { font-size: 14px; font-weight: 700; color: var(--text); margin-top: 2px; direction: ltr; text-align: right; }
+  .mgmt-list {
+    padding-right: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .mgmt-list strong { color: var(--text); }
+  .mgmt-list span { color: var(--text-muted); }
+
+  /* Responsive mobile tweaks */
+  @media (max-width: 720px) {
+    .brand-title { font-size: 14px; }
+    .brand-sub { font-size: 10px; }
+    .kpi-strip { display: none; }
+    .stage-info-card {
+      top: auto;
+      bottom: 62px;
+      right: 12px;
+      left: 12px;
+      width: auto;
+      font-size: 11.5px;
+    }
+    .bottom-dock { max-height: 44vh; }
+    .btn { padding: 5px 9px; font-size: 11px; }
+    .sliders-grid { grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+  }
+  @media (max-width: 440px) {
+    .sliders-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Subtle legend for colors */
+  .color-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 6px;
+    font-size: 10.5px;
+    color: var(--text-muted);
+  }
+  .leg-item { display: inline-flex; align-items: center; gap: 4px; }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; border: 1px solid rgba(228,224,214,0.2); }
+</style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+<div id="labels-layer"></div>
+
+<!-- Top Header -->
+<header class="app-header">
+  <div class="brand-card">
+    <div class="brand-title">
+      <span>خط قص وتنظيف الثوم — محطة بني سويف</span>
+      <span class="prelim-badge">تصميم مبدئي لم يُختبر بعد</span>
+    </div>
+    <div class="brand-sub">إعداد: م. عبدالله فلفل — تومنا للاستثمار الزراعي — ديسمبر 2026 | المساحة التقديرية: 30 × 7 م | 8 مسارات (موديولين × 4)</div>
+  </div>
+  <div class="header-actions">
+    <button class="btn active" id="btn-view-line" title="عرض الخط كامل بمراحله الـ11">الخط كامل</button>
+    <button class="btn" id="btn-view-station" title="عرض تفصيلي لمحطة القص بالمسارات الثمانية">محطة القص (8)</button>
+    <button class="btn" id="btn-view-single" title="تكبير مسار واحد بالإحداثيات الدقيقة">مسار مفرد</button>
+    <button class="btn btn-accent" id="btn-mgmt">ملخص الإدارة</button>
+  </div>
+</header>
+
+<!-- Live KPI Strip -->
+<aside class="kpi-strip" id="kpi-strip">
+  <div class="kpi-pill"><span class="kpi-label">المطلوب</span><span class="kpi-val" id="kpi-tph">5.56 t/h</span></div>
+  <div class="kpi-pill"><span class="kpi-label">رؤوس مطلوبة/ث</span><span class="kpi-val" id="kpi-req-hps">24.9 رأس/ث</span></div>
+  <div class="kpi-pill"><span class="kpi-label">طاقة المسارات (8)</span><span class="kpi-val ok" id="kpi-cap-hps">25.2 رأس/ث</span></div>
+  <div class="kpi-pill"><span class="kpi-label">سرعة محيط القرص</span><span class="kpi-val ok" id="kpi-rim-spd">23.0 م/ث</span></div>
+  <div class="kpi-pill"><span class="kpi-label">فاصل الجامبو</span><span class="kpi-val" id="kpi-jumbo">10.8 د</span></div>
+  <div class="kpi-pill"><span class="kpi-label">القدرة التقديرية</span><span class="kpi-val warn">15–22 kW</span></div>
+</aside>
+
+<!-- Stage Explanation Card -->
+<section class="stage-info-card" id="stage-info-card">
+  <div class="stage-info-head">
+    <div class="stage-info-title" id="info-title">نظرة عامة على الخط</div>
+    <button class="stage-info-close" id="info-close" aria-label="إغلاق">×</button>
+  </div>
+  <div class="stage-info-body" id="info-body">
+    خط يستقبل الثوم من الحقل داخل جامبو بعد قص العرش الأخضر، ثم يفكه وينظفه ويقص الجذور من أسفل وبقية الرقبة من أعلى، ويسلمه لماكينة التحجيم الموجودة. اضغط أي مرحلة بالأسفل لتقريب الكاميرا وشرح وظيفتها.
+  </div>
+  <div class="stage-info-meta" id="info-meta">
+    <span>المساحة: 30 × 7 م</span>
+    <span>العمال: 32–40 / وردية (يُؤكد بالتجربة)</span>
+  </div>
+</section>
+
+<!-- Bottom Semi-transparent Control Dock -->
+<section class="bottom-dock" id="bottom-dock">
+  <div class="dock-bar">
+    <div class="dock-tabs">
+      <button class="dock-tab active" data-tab="stages">المراحل (11)</button>
+      <button class="dock-tab" data-tab="mech">محطة القص والميكانزم</button>
+      <button class="dock-tab" data-tab="sliders">الحسابات والضبط</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+      <button class="btn active" id="btn-play">⏸ إيقاف الحركة</button>
+      <button class="btn" id="btn-labels">لافتات المقاسات</button>
+      <button class="btn" id="btn-dock-toggle">إخفاء اللوحة ▾</button>
+    </div>
+  </div>
+  <div class="dock-body">
+    <!-- Tab 1: 11 Stages -->
+    <div class="tab-pane active" id="tab-stages">
+      <div class="stages-grid" id="stages-grid"></div>
+      <div class="color-legend">
+        <span class="leg-item"><span class="swatch" style="background:#aab2b8"></span>استانلس</span>
+        <span class="leg-item"><span class="swatch" style="background:#b9c1c7"></span>أقراص القص</span>
+        <span class="leg-item"><span class="swatch" style="background:#1b1b1b"></span>سيور</span>
+        <span class="leg-item"><span class="swatch" style="background:#3b4652"></span>موتورات</span>
+        <span class="leg-item"><span class="swatch" style="background:#2f5d8a"></span>كراسي وجير</span>
+        <span class="leg-item"><span class="swatch" style="background:#d0a23c"></span>أصابع دفع</span>
+        <span class="leg-item"><span class="swatch" style="background:#59615d"></span>شاسيه</span>
+        <span class="leg-item"><span class="swatch" style="background:#cdbcb0"></span>ثوم</span>
+        <span class="leg-item"><span class="swatch" style="background:#9c7c48"></span>جذور</span>
+      </div>
+    </div>
+
+    <!-- Tab 2: Cutting Station Mechanisms -->
+    <div class="tab-pane" id="tab-mech">
+      <div class="mech-row">
+        <span class="mech-group-label">أدوات الفحص:</span>
+        <button class="btn" id="btn-section">مقطع جانبي</button>
+        <button class="btn" id="btn-guards">إخفاء/إظهار الأغطية</button>
+        <div style="display:inline-flex;align-items:center;gap:8px;min-width:190px;margin-right:6px;">
+          <span style="font-size:11px;color:var(--text-muted);white-space:nowrap;">فك الأجزاء (Exploded):</span>
+          <input type="range" id="sl-explode" min="0" max="100" value="0" style="width:110px;">
+          <span id="val-explode" style="font-size:11px;color:var(--accent);font-weight:700;min-width:30px;direction:ltr;">0%</span>
+        </div>
+      </div>
+      <div class="mech-row" style="margin-bottom:0;">
+        <span class="mech-group-label">عزل ميكانزم:</span>
+        <div class="isolate-chips" id="isolate-chips">
+          <button class="iso-chip active" data-iso="all">الكل</button>
+          <button class="iso-chip" data-iso="rails">قضيبا السند</button>
+          <button class="iso-chip" data-iso="discs">الأقراص</button>
+          <button class="iso-chip" data-iso="motors">الموتورات</button>
+          <button class="iso-chip" data-iso="bearings">الكراسي والكوبلن</button>
+          <button class="iso-chip" data-iso="pusher">جنزير الأصابع</button>
+          <button class="iso-chip" data-iso="hold">سيور التثبيت</button>
+          <button class="iso-chip" data-iso="guards">الأغطية والشفط</button>
+          <button class="iso-chip" data-iso="chassis">الشاسيه</button>
+          <button class="iso-chip" data-iso="workers">عمال الاستعدال</button>
+          <button class="iso-chip" data-iso="garlic">الثوم والجذور</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Live Control Sliders -->
+    <div class="tab-pane" id="tab-sliders">
+      <div class="sliders-grid">
+        <div class="slider-item">
+          <div class="slider-head"><label for="sl-lower-cut">عمق القص السفلي</label><span class="val" id="val-lower-cut">2.0 mm</span></div>
+          <input type="range" id="sl-lower-cut" min="0" max="8" step="0.5" value="2">
+          <div class="slider-note">فريش أو الاحتفاظ بالقرص القاعدي (خلوص 0.5 مم)</div>
+        </div>
+        <div class="slider-item">
+          <div class="slider-head"><label for="sl-neck">طول الرقبة المتبقية</label><span class="val" id="val-neck">15 mm</span></div>
+          <input type="range" id="sl-neck" min="6" max="25" step="1" value="15">
+          <div class="slider-note">كتف الرأس + طول الرقبة (6–25 مم)</div>
+        </div>
+        <div class="slider-item">
+          <div class="slider-head"><label for="sl-rail-gap">فتحة القضبان</label><span class="val" id="val-rail-gap">32 mm</span></div>
+          <input type="range" id="sl-rail-gap" min="26" max="38" step="1" value="32">
+          <div class="slider-note">30 مم للصغير (40–52) و34 للكبير (52–65)</div>
+        </div>
+        <div class="slider-item">
+          <div class="slider-head"><label for="sl-disc-rpm">سرعة الأقراص</label><span class="val" id="val-disc-rpm">2200 RPM</span></div>
+          <input type="range" id="sl-disc-rpm" min="1300" max="3000" step="50" value="2200">
+          <div class="slider-note" id="note-rim-spd">محيطية: 23.0 م/ث (النطاق: 14–31 م/ث)</div>
+        </div>
+        <div class="slider-item">
+          <div class="slider-head"><label for="sl-lane-spd">سرعة المسار</label><span class="val" id="val-lane-spd">0.37 م/ث</span></div>
+          <input type="range" id="sl-lane-spd" min="0.20" max="0.60" step="0.01" value="0.37">
+          <div class="slider-note">خطوة 100 مم، إشغال 85%، 8 مسارات</div>
+        </div>
+        <div class="slider-item">
+          <div class="slider-head"><label for="sl-tons">الكمية المطلوبة (طن/يوم)</label><span class="val" id="val-tons">100 طن</span></div>
+          <input type="range" id="sl-tons" min="20" max="150" step="5" value="100">
+          <div class="slider-note">وزن الرأس المفترض: 62 جم | رطوبة 60%</div>
+        </div>
+        <div class="slider-item">
+          <div class="slider-head"><label for="sl-hours">ساعات التشغيل / يوم</label><span class="val" id="val-hours">18 ساعة</span></div>
+          <input type="range" id="sl-hours" min="6" max="24" step="1" value="18">
+          <div class="slider-note" id="note-cap-ratio">كفاية المسارات: 101% من المطلوب</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Management Summary Modal -->
+<div class="modal-backdrop" id="mgmt-modal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">ملخص الإدارة — خط قص وتنظيف الثوم</div>
+        <div style="font-size:11px;color:var(--text-muted);">محطة بني سويف | م. عبدالله فلفل — تومنا للاستثمار الزراعي — ديسمبر 2026</div>
+      </div>
+      <button class="btn" id="btn-mgmt-close">إغلاق ×</button>
+    </div>
+    <div class="modal-body">
+      <div class="notice-box">
+        <strong>تنويه مهم:</strong> هذا العرض يمثل <strong>تصميمًا مبدئيًا لم يُختبر بعد</strong>. لم تُحتسب التكلفة أو العائد بعد، ولا توجد نتائج اختبار فعلية — جميع القيم مبنية على بيانات المشروع المفترضة وتحتاج تأكيدًا بالتجربة والموردين.
+      </div>
+
+      <div class="mgmt-section">
+        <h3>ملخص الأرقام (محدّث تلقائيًا مع شرائط التحكم)</h3>
+        <div class="mgmt-grid">
+          <div class="mgmt-stat"><div class="k">الإنتاجية المطلوبة</div><div class="v" id="ms-tph">5.56 t/h</div></div>
+          <div class="mgmt-stat"><div class="k">إنتاجية اليوم / الساعات</div><div class="v" id="ms-day">100 t / 18 h</div></div>
+          <div class="mgmt-stat"><div class="k">وزن الرأس المفترض</div><div class="v">62 g (~60% رطوبة)</div></div>
+          <div class="mgmt-stat"><div class="k">الرؤوس المطلوبة / ثانية</div><div class="v" id="ms-req">24.9 رأس/ث</div></div>
+          <div class="mgmt-stat"><div class="k">طاقة الخط (8 مسارات، إشغال 85%)</div><div class="v" id="ms-cap">25.2 رأس/ث</div></div>
+          <div class="mgmt-stat"><div class="k">معدل تغذية الجامبو</div><div class="v" id="ms-jumbo">كل 10.8 د (قادوس 2 جامبو)</div></div>
+          <div class="mgmt-stat"><div class="k">عمال الاستعدال / وردية</div><div class="v">32–40 (يُؤكد بالتجربة)</div></div>
+          <div class="mgmt-stat"><div class="k">المساحة التقديرية</div><div class="v">30 × 7 م</div></div>
+          <div class="mgmt-stat"><div class="k">موتورات القص (16 موتور)</div><div class="v">5.9–8.8 kW (VFD)</div></div>
+          <div class="mgmt-stat"><div class="k">إجمالي قدرة الخط التقديرية</div><div class="v">15–22 kW (تحتاج جدول أحمال)</div></div>
+        </div>
+      </div>
+
+      <div class="mgmt-section">
+        <h3>النقاط غير المحسومة</h3>
+        <ul class="mgmt-list">
+          <li><strong>ارتفاع القص العلوي:</strong> <span>أحجام الرؤوس مختلفة؛ تعليق الموتور كاملًا على حامل عائم لن يلاحق 3–4 رؤوس/ثانية لثقله. البدائل: ذراع خفيف عائم للقرص والموتور ثابت عند المفصل بسير نقل، أو ارتفاع ثابت لكل مقاس.</span></li>
+          <li><strong>عمق القص السفلي:</strong> <span>حساب البروز على أن الرأس كرة، وقاعدة الثوم مبططة؛ يُقاس القرص القاعدي على 30 رأس.</span></li>
+          <li><strong>الجذور بين القضيبين:</strong> <span>قد تشبك خلال مسافة الاستعدال؛ البديل سيران متحركان ثم تسليم للقضبان.</span></li>
+          <li><strong>التدريج والتوزيع:</strong> <span>فصل المقاسين (40–52 و52–65 مم) حتى المسارات وتساوي التغذية يحتاجان تصميمًا تفصيليًا.</span></li>
+          <li><strong>التكلفة والعائد:</strong> <span>لم تُحسب بعد.</span></li>
+        </ul>
+      </div>
+
+      <div class="mgmt-section">
+        <h3>خطة التحقق قبل التصنيع</h3>
+        <ul class="mgmt-list">
+          <li><strong>النموذج الأولي:</strong> <span>بناء نموذج لمسار واحد بقضبان طول 2–3 متر لاختبار الاستعدال والقص قبل تصنيع الـ8 مسارات.</span></li>
+          <li><strong>أهداف القبول المقترحة:</strong> <span>قص مقبول ≥ 95%، تلف ≤ 3%، وإنتاجية ≥ 45 رأس/دقيقة للعامل.</span></li>
+          <li><strong>الخطوة التالية:</strong> <span>بعد تحقق النموذج تُثبّت المسارات وعدد العمالة، ثم الرسومات التنفيذية وحساب التكلفة والعائد.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Three.js r128 & OrbitControls -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+<script>
+(function () {
+  'use strict';
+
+  // ==================== COLOR PALETTE (sRGB -> linear) ====================
+  function linColor(hex) {
+    return new THREE.Color(hex).convertSRGBToLinear();
+  }
+
+  const PALETTE = {
+    bg: '#2e3230',
+    text: '#e4e0d6',
+    muted: '#a7a89c',
+    accent: '#c98a4b',
+    steel: '#aab2b8',
+    disc: '#b9c1c7',
+    belt: '#1b1b1b',
+    motor: '#3b4652',
+    bearing: '#2f5d8a',
+    finger: '#d0a23c',
+    chassis: '#59615d',
+    floor: '#3c413e',
+    garlic: '#cdbcb0',
+    root: '#9c7c48'
+  };
+
+  // ==================== STATE ====================
+  const appState = {
+    playing: true,
+    showLabels: false,
+    showGuards: true,
+    sectionCut: false,
+    explode: 0, // 0..1
+    isolated: 'all',
+    viewMode: 'line', // line | station | single
+    activeStage: null,
+    // Sliders
+    lowerCutMm: 2.0,
+    neckMm: 15,
+    railGapMm: 32,
+    discRpm: 2200,
+    laneSpeed: 0.37,
+    tonsPerDay: 100,
+    hoursPerDay: 18,
+    // Anim time
+    simTime: 0
+  };
+
+  // ==================== CONSTANTS (METERS) ====================
+  // Real-world bay: 30 m (X) x 7 m (Z), floor Y = 0
+  const Y_RAIL = 0.96;          // Surface of support rails (local Y = 0 in cutting station spec)
+  const LANE_PITCH = 0.30;      // 300 mm center-to-center between lanes
+  const MODULE_CENTERS_Z = [-1.65, 1.65]; // 2 modules x 4 lanes — 1.80 m clear seated-worker aisle between them!
+  const RETURN_Z = 3.05;        // Outer return conveyors shifted outward for outer seated workers
+  const LANE_LOCAL_OFFSETS = [-0.45, -0.15, 0.15, 0.45];
+  const X_CUT_CENTER = 6.30;    // X = 0 in cutting station coordinate frame
+  const DISC_RADIUS = 0.10;     // Ø200 mm
+  const DISC_THICK = 0.0018;    // 1.8 mm (slightly thickened visually for anti-z-fighting in wide view? Keep close: 0.003)
+  const DISC_VISUAL_THICK = 0.0035;
+  const GARLIC_RADIUS = 0.028;  // ~56 mm avg head diameter
+
+  // Clipping plane for side cross-section at hero lane (Module 1, Lane 2 -> Z = +1.15 - 0.15 = +1.00)
+  const HERO_MODULE_Z = MODULE_CENTERS_Z[1]; // +1.15
+  const HERO_LANE_Z = HERO_MODULE_Z + LANE_LOCAL_OFFSETS[1]; // +1.00
+  const sectionPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), HERO_LANE_Z + 0.008);
+
+  // ==================== STAGES DATA (11 STAGES) ====================
+  const STAGES = [
+    {
+      num: 1, name: 'الاستقبال',
+      desc: 'الكلارك يفرغ الجامبو (1.1 × 1.1 × 1.9 م) داخل القادوس. التغذية بمعدل جامبو كل ~10 دقائق.',
+      meta: 'أبعاد الجامبو: 1.1×1.1×1.9 م',
+      camPos: [-13.2, 4.4, 5.2], camTarget: [-12.2, 1.4, 0]
+    },
+    {
+      num: 2, name: 'القادوس',
+      desc: 'قادوس يسع 2 جامبو بأبعاد تقريبية 3 × 2.4 م، مزوّد بأرضية متحركة وموتور جير لتنظيم التغذية.',
+      meta: 'الأبعاد: 3 × 2.4 م | سعة: 2 جامبو',
+      camPos: [-9.8, 3.8, 4.8], camTarget: [-9.8, 1.1, 0]
+    },
+    {
+      num: 3, name: 'فك التشابك',
+      desc: 'سير مائل بأصابع مطاطية لرفع الثوم وتفكيك التكتلات. يُختبر في النموذج هل يكفي مع الهزاز.',
+      meta: 'عرض السير: 1.10 م | أصابع كل خطوة',
+      camPos: [-6.8, 3.1, 4.4], camTarget: [-6.8, 1.2, 0]
+    },
+    {
+      num: 4, name: 'الهزاز والوزن',
+      desc: 'شبكة اهتزازية بموتورين هزاز لفصل التراب، وتحتها صينية تراب محمولة على خلايا وزن للخصم.',
+      meta: '2 موتور هزاز | 4 خلايا وزن',
+      camPos: [-3.8, 3.2, 4.2], camTarget: [-3.8, 1.2, 0]
+    },
+    {
+      num: 5, name: 'تدريج مبدئي',
+      desc: 'فصل مبدئي للرؤوس إلى مقاسين: 40–52 مم (صغير) و52–65 مم (كبير) لتسهيل ضبط المسارات.',
+      meta: 'مقاسان: 40–52 مم و 52–65 مم',
+      camPos: [-1.1, 3.1, 4.0], camTarget: [-1.1, 1.15, 0]
+    },
+    {
+      num: 6, name: 'التوزيع',
+      desc: 'صينية هزازة متفرعة توزّع الثوم على الموديولين (4 مسارات لكل موديول) بصاج توجيه جانبي.',
+      meta: 'موديولان × 4 مسارات | صاج توجيه',
+      camPos: [1.4, 3.6, 4.6], camTarget: [1.3, 1.1, 0]
+    },
+    {
+      num: 7, name: 'الاستعدال اليدوي',
+      desc: 'يجلس العمال في الممر الأوسط (عرض صافي 1.80 م يسع صفَّين متقابلين من الكراسي) وعلى الجانبين الخارجيين بين الموديول وخط الإرجاع. العامل يضع كل رأس أمام إصبع الدفع والجذر بين القضيبين.',
+      meta: 'ممر أوسط: 1.80 م | كراسي ارتفاع 56 سم',
+      camPos: [3.7, 3.2, 4.9], camTarget: [3.9, 0.85, 0]
+    },
+    {
+      num: 8, name: 'القص السفلي والعلوي',
+      desc: 'القرص السفلي (X=-230, Z=-80) يقص الجذور أولًا، ثم القرص العلوي (X=+220, Z=-80) يقص بقية الرقبة. دوران عكس عقارب الساعة من أعلى بميل 0.5–1°.',
+      meta: '16 موتور (0.37–0.55 kW) | Ø200×1.8 مم',
+      camPos: [6.3, 2.35, 4.5], camTarget: [6.3, 0.98, 0.4]
+    },
+    {
+      num: 9, name: 'الفرش / النقل',
+      desc: 'منطقة ما بعد القص لنقل الثوم النظيف إلى الفحص النهائي وإزالة التراب المتبقي (تم إخفاء أسطوانات الفرش لتوضيح رؤية الثوم على السير).',
+      meta: 'موديولان متوازيان بعرض 1.20 م',
+      camPos: [8.5, 2.8, 3.9], camTarget: [8.5, 1.0, 0]
+    },
+    {
+      num: 10, name: 'الفحص والإرجاع',
+      desc: 'منطقة فحص مع خطَّي إرجاع (واحد على كل جانب) لإعادة الرؤوس التي تحتاج إعادة ضبط إلى بداية الاستعدال.',
+      meta: 'خطا إرجاع جانبيان إلى المرحلة 7',
+      camPos: [10.6, 3.8, 5.2], camTarget: [8.2, 1.0, 0]
+    },
+    {
+      num: 11, name: 'التحجيم',
+      desc: 'سير تجميع يسلم الثوم النظيف والمقصوص إلى ماكينة التحجيم الموجودة بالمحطة.',
+      meta: 'تسليم لماكينة التحجيم الموجودة',
+      camPos: [13.2, 3.5, 4.9], camTarget: [13.0, 1.0, 0]
+    }
+  ];
+
+  // ==================== RENDERER, SCENE, CAMERA ====================
+  const container = document.getElementById('canvas-container');
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  renderer.localClippingEnabled = true;
+  container.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = linColor(PALETTE.bg);
+  scene.fog = new THREE.FogExp2(linColor(PALETTE.bg), 0.016);
+
+  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.03, 120);
+  camera.position.set(1.5, 9.2, 19.5);
+
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.07;
+  controls.maxPolarAngle = Math.PI * 0.495;
+  controls.minDistance = 0.32;
+  controls.maxDistance = 42;
+  controls.target.set(1.2, 0.9, 0);
+  controls.update();
+
+  // ==================== LIGHTING (soft industrial, no harsh white) ====================
+  const hemiLight = new THREE.HemisphereLight(linColor('#c7cbc2'), linColor('#2b2f2d'), 0.65);
+  scene.add(hemiLight);
+
+  const dirLight = new THREE.DirectionalLight(linColor('#d8d2c5'), 1.05);
+  dirLight.position.set(10, 18, 12);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.width = 2048;
+  dirLight.shadow.mapSize.height = 2048;
+  dirLight.shadow.camera.near = 2;
+  dirLight.shadow.camera.far = 48;
+  dirLight.shadow.camera.left = -18;
+  dirLight.shadow.camera.right = 18;
+  dirLight.shadow.camera.top = 12;
+  dirLight.shadow.camera.bottom = -12;
+  dirLight.shadow.bias = -0.0005;
+  scene.add(dirLight);
+
+  const fillLight = new THREE.DirectionalLight(linColor('#8ca0aa'), 0.45);
+  fillLight.position.set(-14, 10, -10);
+  scene.add(fillLight);
+
+  const stationSpot = new THREE.PointLight(linColor('#e4c8a6'), 0.55, 10, 1.5);
+  stationSpot.position.set(X_CUT_CENTER, 3.0, 0.8);
+  scene.add(stationSpot);
+
+  // ==================== MATERIALS (all sRGB -> linear) ====================
+  function makeMat(hex, rough, metal, extra) {
+    const cfg = Object.assign({
+      color: linColor(hex),
+      roughness: rough,
+      metalness: metal
+    }, extra || {});
+    return new THREE.MeshStandardMaterial(cfg);
+  }
+
+  const mats = {
+    floor: makeMat(PALETTE.floor, 0.92, 0.05),
+    steel: makeMat(PALETTE.steel, 0.34, 0.78),
+    steelDark: makeMat('#7d858b', 0.42, 0.72),
+    disc: makeMat(PALETTE.disc, 0.22, 0.92),
+    belt: makeMat(PALETTE.belt, 0.88, 0.06),
+    motor: makeMat(PALETTE.motor, 0.52, 0.55),
+    bearing: makeMat(PALETTE.bearing, 0.45, 0.42),
+    finger: makeMat(PALETTE.finger, 0.62, 0.12),
+    chassis: makeMat(PALETTE.chassis, 0.68, 0.35),
+    garlic: makeMat(PALETTE.garlic, 0.78, 0.02),
+    root: makeMat(PALETTE.root, 0.92, 0.0),
+    accent: makeMat(PALETTE.accent, 0.48, 0.28),
+    guard: makeMat('#b4b9bc', 0.35, 0.45, { transparent: true, opacity: 0.42, side: THREE.DoubleSide }),
+    jumbo: makeMat('#b7ac9e', 0.9, 0.0),
+    forklift: makeMat('#a8793e', 0.58, 0.3),
+    redStop: makeMat('#a33a32', 0.45, 0.2),
+    greenOk: makeMat('#4c8557', 0.45, 0.2),
+    workersVest: makeMat('#c98a4b', 0.72, 0.05),
+    workersBody: makeMat('#3b4652', 0.78, 0.08),
+    workersHead: makeMat('#c8b6a6', 0.76, 0.02),
+    duct: makeMat('#8d959b', 0.4, 0.68)
+  };
+
+  // Mechanism isolation registries
+  const mechGroups = {
+    rails: [],
+    discs: [],
+    motors: [],
+    bearings: [],
+    pusher: [],
+    hold: [],
+    guards: [],
+    chassis: [],
+    garlic: [],
+    workers: [],
+    other: []
+  };
+
+  function tagMesh(obj, category) {
+    if (mechGroups[category]) mechGroups[category].push(obj);
+    obj.traverse(function (child) {
+      if (child.isMesh) {
+        child.userData.mechCat = category;
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+    return obj;
+  }
+
+  function addBox(parent, w, h, d, mat, x, y, z, cat) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x || 0, y || 0, z || 0);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    parent.add(m);
+    if (cat) m.userData.mechCat = cat;
+    return m;
+  }
+
+  function addCyl(parent, rt, rb, h, segs, mat, x, y, z, cat) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, segs || 20), mat);
+    m.position.set(x || 0, y || 0, z || 0);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    parent.add(m);
+    if (cat) m.userData.mechCat = cat;
+    return m;
+  }
+
+  function makeSideGuidePlate(parent, x1, z1, x2, z2, yBottom, height, thickness, mat) {
+    const dx = x2 - x1;
+    const dz = z2 - z1;
+    const len = Math.hypot(dx, dz);
+    const angle = Math.atan2(dz, dx);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(len, height, thickness), mat || mats.steel);
+    plate.position.set((x1 + x2) / 2, yBottom + height / 2, (z1 + z2) / 2);
+    plate.rotation.y = -angle;
+    plate.castShadow = true;
+    plate.receiveShadow = true;
+    parent.add(plate);
+    return plate;
+  }
+
+  // ==================== FLOOR & 30m x 7m BAY ====================
+  const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(58, 36), mats.floor);
+  floorMesh.rotation.x = -Math.PI / 2;
+  floorMesh.receiveShadow = true;
+  scene.add(floorMesh);
+
+  // Subtle bay grid lines (30 x 7 m footprint outline)
+  const bayOutlinePts = [
+    new THREE.Vector3(-15, 0.008, -3.5),
+    new THREE.Vector3(15, 0.008, -3.5),
+    new THREE.Vector3(15, 0.008, 3.5),
+    new THREE.Vector3(-15, 0.008, 3.5),
+    new THREE.Vector3(-15, 0.008, -3.5)
+  ];
+  const bayLine = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(bayOutlinePts),
+    new THREE.LineBasicMaterial({ color: linColor(PALETTE.accent), transparent: true, opacity: 0.45 })
+  );
+  scene.add(bayLine);
+
+  const floorGrid = new THREE.GridHelper(44, 44, linColor('#4d5450'), linColor('#444a46'));
+  floorGrid.position.y = 0.003;
+  scene.add(floorGrid);
+
+  // ==================== HELPER: FRAME LEGS ====================
+  function addSupportLegs(parent, xStart, xEnd, zHalf, height, count, mat) {
+    const legMat = mat || mats.chassis;
+    for (let i = 0; i < count; i++) {
+      const t = count === 1 ? 0.5 : i / (count - 1);
+      const x = xStart + (xEnd - xStart) * t;
+      addBox(parent, 0.055, height, 0.055, legMat, x, height / 2, -zHalf, 'chassis');
+      addBox(parent, 0.055, height, 0.055, legMat, x, height / 2, zHalf, 'chassis');
+      // Foot pads
+      addBox(parent, 0.11, 0.015, 0.11, mats.steelDark, x, 0.0075, -zHalf, 'chassis');
+      addBox(parent, 0.11, 0.015, 0.11, mats.steelDark, x, 0.0075, zHalf, 'chassis');
+      // Cross brace
+      addBox(parent, 0.04, 0.04, zHalf * 2, legMat, x, 0.22, 0, 'chassis');
+    }
+  }
+
+  // ==================== BUILD LINE ROOT ====================
+  const lineGroup = new THREE.Group();
+  scene.add(lineGroup);
+
+  const animRefs = {
+    cleats: [],
+    shakerGroup: null,
+    brushes: [],
+    returnSlats: [],
+    cuttingDiscs: [],   // { mesh, dir }
+    pusherFingers: [],  // { mesh, laneStartX, laneLen, offset }
+    holdBelts: [],
+    lineHeads: [],      // Garlic heads moving along stages 2..6 and 9..11
+    laneHeads: [],      // Garlic heads riding along the 8 cutting lanes (stages 7..8)
+    fallingDirt: []
+  };
+
+  // ==================== STAGE 1: RECEIVING (FORKLIFT + JUMBO) ====================
+  const stage1 = new THREE.Group();
+  lineGroup.add(stage1);
+
+  // Forklift body at X = -13.6, facing +X
+  const fork = new THREE.Group();
+  fork.position.set(-13.5, 0, 0);
+  stage1.add(fork);
+  addBox(fork, 1.85, 0.72, 1.15, mats.forklift, -0.35, 0.56, 0);
+  addBox(fork, 0.75, 0.65, 1.05, mats.motor, -0.82, 1.15, 0);
+  // Overhead guard posts
+  addBox(fork, 0.06, 1.25, 0.06, mats.belt, -1.12, 1.55, -0.48);
+  addBox(fork, 0.06, 1.25, 0.06, mats.belt, -1.12, 1.55, 0.48);
+  addBox(fork, 0.06, 1.25, 0.06, mats.belt, 0.08, 1.55, -0.48);
+  addBox(fork, 0.06, 1.25, 0.06, mats.belt, 0.08, 1.55, 0.48);
+  addBox(fork, 1.32, 0.06, 1.06, mats.belt, -0.52, 2.18, 0);
+  // Mast
+  addBox(fork, 0.1, 3.3, 0.09, mats.belt, 0.62, 1.85, -0.38);
+  addBox(fork, 0.1, 3.3, 0.09, mats.belt, 0.62, 1.85, 0.38);
+  addBox(fork, 0.08, 0.12, 0.85, mats.belt, 0.62, 2.65, 0);
+  // Forks raised to hopper height
+  addBox(fork, 1.35, 0.05, 0.12, mats.steelDark, 1.32, 2.45, -0.3);
+  addBox(fork, 1.35, 0.05, 0.12, mats.steelDark, 1.32, 2.45, 0.3);
+  // Wheels
+  [-0.78, 0.35].forEach(function (wx) {
+    [-0.58, 0.58].forEach(function (wz) {
+      const r = wx > 0 ? 0.32 : 0.25;
+      const wh = addCyl(fork, r, r, 0.18, 20, mats.belt, wx, r, wz);
+      wh.rotation.x = Math.PI / 2;
+    });
+  });
+
+  // Jumbo Bag 1 (1.1 x 1.1 x 1.9 m) lifted over hopper
+  const jumbo1 = new THREE.Group();
+  jumbo1.position.set(-11.45, 2.55, 0);
+  stage1.add(jumbo1);
+  addBox(jumbo1, 1.1, 1.9, 1.1, mats.jumbo, 0, 0, 0);
+  // Straps
+  [-0.45, 0.45].forEach(function (sx) {
+    [-0.45, 0.45].forEach(function (sz) {
+      addBox(jumbo1, 0.06, 0.36, 0.06, mats.accent, sx, 1.05, sz);
+    });
+  });
+
+  // Standby Jumbo Bag 2 on floor beside line
+  const jumbo2 = new THREE.Group();
+  jumbo2.position.set(-11.8, 0.95, 2.35);
+  stage1.add(jumbo2);
+  addBox(jumbo2, 1.1, 1.9, 1.1, mats.jumbo, 0, 0, 0);
+  tagMesh(stage1, 'other');
+
+  // ==================== STAGE 2: HOPPER (3.0 x 2.4 m) ====================
+  const stage2 = new THREE.Group();
+  lineGroup.add(stage2);
+  // Hopper frame & legs
+  addSupportLegs(stage2, -11.3, -8.5, 1.18, 0.72, 3, mats.chassis);
+  // Moving slat floor belt
+  addBox(stage2, 3.0, 0.08, 2.24, mats.belt, -9.9, 0.68, 0);
+  // Tapered steel hopper walls
+  addBox(stage2, 3.0, 0.95, 0.06, mats.steel, -9.9, 1.2, -1.16);
+  addBox(stage2, 3.0, 0.95, 0.06, mats.steel, -9.9, 1.2, 1.16);
+  addBox(stage2, 0.06, 0.95, 2.38, mats.steel, -11.4, 1.2, 0);
+  // Discharge side angled transition guide plates: 2.24 m -> 1.10 m into Stage 3
+  makeSideGuidePlate(stage2, -9.15, -1.12, -8.35, -0.55, 0.72, 0.42, 0.03, mats.steel);
+  makeSideGuidePlate(stage2, -9.15, 1.12, -8.35, 0.55, 0.72, 0.42, 0.03, mats.steel);
+  // Hopper gear motor
+  addCyl(stage2, 0.14, 0.14, 0.32, 18, mats.bearing, -8.55, 0.66, 1.38);
+  const hopMotor = addCyl(stage2, 0.11, 0.11, 0.34, 16, mats.motor, -8.55, 0.66, 1.66);
+  hopMotor.rotation.x = Math.PI / 2;
+  // Dense realistic garlic pile inside hopper (InstancedMesh — no giant box!)
+  const hopperGeo = new THREE.SphereGeometry(GARLIC_RADIUS * 1.15, 10, 8);
+  const hopperCount = 260;
+  const hopperInst = new THREE.InstancedMesh(hopperGeo, mats.garlic, hopperCount);
+  hopperInst.castShadow = true;
+  hopperInst.receiveShadow = true;
+  hopperInst.userData.mechCat = 'garlic';
+  const dummy = new THREE.Object3D();
+  for (let hi = 0; hi < hopperCount; hi++) {
+    const r1 = Math.sin(hi * 12.9898) * 43758.5453; const f1 = r1 - Math.floor(r1);
+    const r2 = Math.sin(hi * 78.233) * 43758.5453; const f2 = r2 - Math.floor(r2);
+    const r3 = Math.sin(hi * 45.164) * 43758.5453; const f3 = r3 - Math.floor(r3);
+    const hx = -11.20 + f1 * 2.55;
+    const hz = -0.98 + f2 * 1.96;
+    const layer = Math.floor(hi / 70); // 4 stacked layers resting on belt at Y=0.72
+    const edgeFactor = 1.0 - Math.min(1, Math.abs(hz) / 1.1) * 0.35;
+    const hy = 0.72 + GARLIC_RADIUS + layer * 0.046 * edgeFactor + f3 * 0.022;
+    dummy.position.set(hx, hy, hz);
+    dummy.rotation.set(f1 * 0.5, f2 * Math.PI, f3 * 0.5);
+    const sc = 0.88 + f3 * 0.32;
+    dummy.scale.set(1.05 * sc, 0.88 * sc, 1.05 * sc);
+    dummy.updateMatrix();
+    hopperInst.setMatrixAt(hi, dummy.matrix);
+  }
+  hopperInst.instanceMatrix.needsUpdate = true;
+  stage2.add(hopperInst);
+  mechGroups.garlic.push(hopperInst);
+  tagMesh(stage2, 'other');
+
+  // ==================== STAGE 3: INCLINED CLEATED BELT ====================
+  const stage3 = new THREE.Group();
+  lineGroup.add(stage3);
+  const s3x1 = -8.4, s3y1 = 0.72;
+  const s3x2 = -5.2, s3y2 = 1.48;
+  const s3Len = Math.hypot(s3x2 - s3x1, s3y2 - s3y1);
+  const s3Ang = Math.atan2(s3y2 - s3y1, s3x2 - s3x1);
+  const s3Width = 1.10;
+
+  const s3Pivot = new THREE.Group();
+  s3Pivot.position.set((s3x1 + s3x2) / 2, (s3y1 + s3y2) / 2, 0);
+  s3Pivot.rotation.z = s3Ang;
+  stage3.add(s3Pivot);
+  addBox(s3Pivot, s3Len, 0.08, s3Width, mats.belt, 0, -0.04, 0);
+  addBox(s3Pivot, s3Len + 0.08, 0.22, 0.04, mats.steel, 0, 0.07, -s3Width / 2 - 0.02);
+  addBox(s3Pivot, s3Len + 0.08, 0.22, 0.04, mats.steel, 0, 0.07, s3Width / 2 + 0.02);
+  // Rubber cleats/fingers
+  for (let i = 0; i < 12; i++) {
+    const cg = new THREE.Group();
+    const u = i / 12;
+    cg.position.set(-s3Len / 2 + u * s3Len, 0.05, 0);
+    s3Pivot.add(cg);
+    for (let k = -4; k <= 4; k++) {
+      addBox(cg, 0.022, 0.1, 0.035, mats.finger, 0, 0, k * 0.11);
+    }
+    animRefs.cleats.push({ grp: cg, u: u, len: s3Len });
+  }
+  addSupportLegs(stage3, -8.1, -5.4, 0.57, 1.02, 3, mats.chassis);
+  tagMesh(stage3, 'other');
+
+  // ==================== STAGE 4: VIBRATING SHAKER & WEIGH PAN ====================
+  const stage4 = new THREE.Group();
+  lineGroup.add(stage4);
+  const s4x1 = -5.2, s4x2 = -2.4, s4w = 1.10;
+  // Base stationary frame & legs
+  addSupportLegs(stage4, s4x1 + 0.1, s4x2 - 0.1, 0.62, 1.16, 2, mats.chassis);
+  addBox(stage4, 2.8, 0.05, 1.28, mats.chassis, -3.8, 1.16, 0);
+  // Springs
+  [-4.95, -2.65].forEach(function (sx) {
+    [-0.58, 0.58].forEach(function (sz) {
+      addCyl(stage4, 0.045, 0.045, 0.16, 12, mats.accent, sx, 1.26, sz);
+    });
+  });
+  // Dirt catch pan beneath shaker on 4 load cells
+  addBox(stage4, 2.4, 0.06, 1.06, mats.steelDark, -3.8, 0.96, 0);
+  addBox(stage4, 2.4, 0.14, 0.03, mats.steelDark, -3.8, 1.04, -0.52);
+  addBox(stage4, 2.4, 0.14, 0.03, mats.steelDark, -3.8, 1.04, 0.52);
+  [-4.85, -2.75].forEach(function (lx) {
+    [-0.45, 0.45].forEach(function (lz) {
+      addBox(stage4, 0.09, 0.07, 0.09, mats.bearing, lx, 0.89, lz);
+    });
+  });
+  addBox(stage4, 2.45, 0.04, 1.08, mats.chassis, -3.8, 0.84, 0);
+  // Vibrating upper deck
+  const shakerGroup = new THREE.Group();
+  shakerGroup.position.set(-3.8, 1.44, 0);
+  stage4.add(shakerGroup);
+  animRefs.shakerGroup = shakerGroup;
+  addBox(shakerGroup, 2.8, 0.05, s4w, mats.steelDark, 0, -0.025, 0);
+  // Slats for dirt fall-through
+  for (let i = -9; i <= 9; i++) {
+    addBox(shakerGroup, 0.06, 0.015, s4w - 0.04, mats.steel, i * 0.14, 0.008, 0);
+  }
+  addBox(shakerGroup, 2.8, 0.2, 0.035, mats.steel, 0, 0.1, -s4w / 2 - 0.018);
+  addBox(shakerGroup, 2.8, 0.2, 0.035, mats.steel, 0, 0.1, s4w / 2 + 0.018);
+  // 2 Vibrator motors on sides
+  [-0.72, 0.72].forEach(function (vz) {
+    const vm = addCyl(shakerGroup, 0.11, 0.11, 0.36, 16, mats.motor, 0, 0.06, vz);
+    vm.rotation.z = Math.PI / 2;
+    addBox(shakerGroup, 0.12, 0.12, 0.14, mats.bearing, 0, 0.06, vz > 0 ? vz - 0.12 : vz + 0.12);
+  });
+  tagMesh(stage4, 'other');
+
+  // ==================== STAGE 5: PRELIMINARY GRADER (40-52 & 52-65 mm) ====================
+  const stage5 = new THREE.Group();
+  lineGroup.add(stage5);
+  const s5x1 = -2.4, s5x2 = 0.2, s5w = 1.20;
+  // Transition chute matching 1.10 m -> 1.20 m
+  makeSideGuidePlate(stage5, s5x1 - 0.02, -0.55, s5x1 + 0.35, -0.60, 1.32, 0.22, 0.03, mats.steel);
+  makeSideGuidePlate(stage5, s5x1 - 0.02, 0.55, s5x1 + 0.35, 0.60, 1.32, 0.22, 0.03, mats.steel);
+  addSupportLegs(stage5, -2.25, 0.05, 0.62, 1.22, 3, mats.chassis);
+  // Slight downward slope from 1.40 to 1.24
+  const s5Pivot = new THREE.Group();
+  s5Pivot.position.set(-1.1, 1.32, 0);
+  s5Pivot.rotation.z = Math.atan2(-0.16, 2.6);
+  stage5.add(s5Pivot);
+  addBox(s5Pivot, 2.6, 0.08, s5w, mats.steelDark, 0, -0.04, 0);
+  // Sizing rollers
+  for (let i = -8; i <= 8; i++) {
+    const r = addCyl(s5Pivot, 0.028, 0.028, s5w - 0.06, 12, mats.steel, i * 0.15, 0.01, 0);
+    r.rotation.x = Math.PI / 2;
+  }
+  // Center divider separating 40-52 mm & 52-65 mm
+  addBox(s5Pivot, 2.5, 0.14, 0.025, mats.accent, 0, 0.08, 0);
+  addBox(s5Pivot, 2.6, 0.18, 0.035, mats.steel, 0, 0.09, -s5w / 2 - 0.018);
+  addBox(s5Pivot, 2.6, 0.18, 0.035, mats.steel, 0, 0.09, s5w / 2 + 0.018);
+  tagMesh(stage5, 'other');
+
+  // ==================== STAGE 6: DIVERGING DISTRIBUTION TRAY ====================
+  const stage6 = new THREE.Group();
+  lineGroup.add(stage6);
+  addSupportLegs(stage6, 0.3, 2.3, 1.85, 1.0, 2, mats.chassis);
+
+  // Two diverging sloped trays feeding Module 0 (Z = -1.15) and Module 1 (Z = +1.15)
+  MODULE_CENTERS_Z.forEach(function (mZ) {
+    const sign = mZ < 0 ? -1 : 1;
+    const tx1 = 0.2, tz1 = sign * 0.30, ty1 = 1.24;
+    const tx2 = 2.4, tz2 = mZ, ty2 = Y_RAIL + 0.01;
+    const dx = tx2 - tx1, dz = tz2 - tz1, dy = ty2 - ty1;
+    const len = Math.hypot(dx, dz);
+    const yaw = Math.atan2(dz, dx);
+
+    // Tray deck
+    const tray = new THREE.Group();
+    tray.position.set((tx1 + tx2) / 2, (ty1 + ty2) / 2, (tz1 + tz2) / 2);
+    tray.rotation.y = -yaw;
+    tray.rotation.z = Math.atan2(dy, len);
+    stage6.add(tray);
+
+    addBox(tray, len + 0.1, 0.04, 1.18, mats.steelDark, 0, -0.02, 0);
+    // Side guide plates
+    addBox(tray, len + 0.12, 0.16, 0.025, mats.steel, 0, 0.08, -0.60);
+    addBox(tray, len + 0.12, 0.16, 0.025, mats.steel, 0, 0.08, 0.60);
+    // 3 internal lane dividers splitting 1 module into 4 lanes
+    [-0.30, 0, 0.30].forEach(function (dzDiv) {
+      addBox(tray, len * 0.72, 0.1, 0.016, mats.accent, len * 0.14, 0.05, dzDiv);
+    });
+  });
+  tagMesh(stage6, 'other');
+
+  // ==================== STAGES 7 & 8: 8-LANE ALIGNMENT & CUTTING STATION ====================
+  const stationGroup = new THREE.Group();
+  lineGroup.add(stationGroup);
+
+  const X_LANE_START = 2.40;
+  const X_LANE_END = 7.40;
+  const LANE_LEN = X_LANE_END - X_LANE_START; // 5.0 m
+
+  // Store dynamic geometry refs for sliders & exploded view
+  const dynParts = {
+    lowerDiscs: [],
+    upperDiscs: [],
+    upperAssemblies: [],
+    lowerAssemblies: [],
+    leftRails: [],
+    rightRails: [],
+    guards: [],
+    beams: [],
+    pusherAssemblies: [],
+    holdAssemblies: [],
+    bearingAssemblies: [],
+    motorAssemblies: [],
+    chassisAssemblies: []
+  };
+
+  // Build both 4-lane modules
+  MODULE_CENTERS_Z.forEach(function (modZ, modIdx) {
+    const modGroup = new THREE.Group();
+    modGroup.position.set(0, 0, modZ);
+    stationGroup.add(modGroup);
+
+    // Module chassis frame
+    const chassisMod = new THREE.Group();
+    modGroup.add(chassisMod);
+    dynParts.chassisAssemblies.push(chassisMod);
+    addSupportLegs(chassisMod, X_LANE_START + 0.15, X_LANE_END - 0.15, 0.72, Y_RAIL - 0.04, 4, mats.chassis);
+    // Main longitudinal beams
+    addBox(chassisMod, LANE_LEN, 0.07, 0.06, mats.chassis, (X_LANE_START + X_LANE_END) / 2, Y_RAIL - 0.08, -0.72, 'chassis');
+    addBox(chassisMod, LANE_LEN, 0.07, 0.06, mats.chassis, (X_LANE_START + X_LANE_END) / 2, Y_RAIL - 0.08, 0.72, 'chassis');
+    // Lower motor mounting subframe (~350 mm below rails)
+    addBox(chassisMod, 1.35, 0.05, 1.48, mats.chassis, X_CUT_CENTER, Y_RAIL - 0.36, 0, 'chassis');
+    // Overhead beam uprights (holding upper motors ~450 mm above rails)
+    [-0.72, 0.72].forEach(function (uz) {
+      addBox(chassisMod, 0.07, 0.92, 0.07, mats.chassis, X_CUT_CENTER + 0.22, Y_RAIL + 0.42, uz, 'chassis');
+    });
+    const overheadBeam = new THREE.Group();
+    overheadBeam.position.set(X_CUT_CENTER + 0.22, Y_RAIL + 0.85, 0);
+    modGroup.add(overheadBeam);
+    addBox(overheadBeam, 0.14, 0.09, 1.54, mats.chassis, 0, 0, 0, 'chassis');
+    dynParts.beams.push(overheadBeam);
+    tagMesh(chassisMod, 'chassis');
+    tagMesh(overheadBeam, 'chassis');
+
+    // Dust extraction hood over cutting station for this module
+    const hoodGrp = new THREE.Group();
+    hoodGrp.position.set(X_CUT_CENTER, Y_RAIL + 0.36, 0);
+    modGroup.add(hoodGrp);
+    dynParts.guards.push(hoodGrp);
+    addBox(hoodGrp, 0.95, 0.22, 1.34, mats.guard, 0, 0, 0, 'guards');
+    // Suction duct stub rising to main manifold
+    addCyl(hoodGrp, 0.09, 0.11, 0.95, 16, mats.duct, 0, 0.58, -0.45, 'guards');
+    tagMesh(hoodGrp, 'guards');
+
+    // Common shaft + gear motor for pusher finger chains (1 per 4-lane module, at exit end)
+    const driveGrp = new THREE.Group();
+    driveGrp.position.set(X_LANE_END - 0.08, Y_RAIL + 0.015, 0);
+    modGroup.add(driveGrp);
+    dynParts.pusherAssemblies.push(driveGrp);
+    const commonShaft = addCyl(driveGrp, 0.016, 0.016, 1.48, 14, mats.steelDark, 0, 0, 0, 'pusher');
+    commonShaft.rotation.x = Math.PI / 2;
+    const gSide = modIdx === 0 ? -0.84 : 0.84;
+    addBox(driveGrp, 0.18, 0.16, 0.16, mats.bearing, 0, 0, gSide, 'pusher');
+    const cMotor = addCyl(driveGrp, 0.075, 0.075, 0.22, 16, mats.motor, 0, 0, gSide + (modIdx === 0 ? -0.18 : 0.18), 'pusher');
+    cMotor.rotation.x = Math.PI / 2;
+    tagMesh(driveGrp, 'pusher');
+
+    // Build 4 individual lanes inside this module
+    LANE_LOCAL_OFFSETS.forEach(function (laneZ, laneIdx) {
+      const laneGrp = new THREE.Group();
+      laneGrp.position.set(0, 0, laneZ);
+      modGroup.add(laneGrp);
+
+      // ---- 1. Support Rails (قضيبا السند): stainless 14 x 1.5 mm, polished edges ----
+      const halfGap = (appState.railGapMm / 1000) / 2;
+      const railL = new THREE.Mesh(new THREE.BoxGeometry(LANE_LEN, 0.014, 0.004), mats.steel);
+      railL.position.set((X_LANE_START + X_LANE_END) / 2, Y_RAIL - 0.007, -halfGap - 0.002);
+      railL.castShadow = true; railL.receiveShadow = true;
+      laneGrp.add(railL);
+      dynParts.leftRails.push(railL);
+
+      const railR = new THREE.Mesh(new THREE.BoxGeometry(LANE_LEN, 0.014, 0.004), mats.steel);
+      railR.position.set((X_LANE_START + X_LANE_END) / 2, Y_RAIL - 0.007, halfGap + 0.002);
+      railR.castShadow = true; railR.receiveShadow = true;
+      laneGrp.add(railR);
+      dynParts.rightRails.push(railR);
+
+      tagMesh(railL, 'rails');
+      tagMesh(railR, 'rails');
+
+      // Lane E-stop button at side of operator entry
+      if (laneIdx === 0 || laneIdx === 3) {
+        const stopZ = laneIdx === 0 ? -0.135 : 0.135;
+        addBox(laneGrp, 0.055, 0.055, 0.045, mats.accent, X_CUT_CENTER - 0.65, Y_RAIL - 0.04, stopZ, 'guards');
+        addCyl(laneGrp, 0.018, 0.018, 0.025, 14, mats.redStop, X_CUT_CENTER - 0.65, Y_RAIL + 0.002, stopZ, 'guards');
+      }
+
+      // ---- 2. Lower Cutting Disc, Bearing, Coupling, Leadscrews & Motor ----
+      // Exact spec coordinates relative to lane center & station X_CUT_CENTER:
+      // X = -230 mm (-0.23 m), Z = -80 mm (-0.08 m)
+      const lowerX = X_CUT_CENTER - 0.23;
+      const lowerZ = -0.08;
+
+      const lowerAssy = new THREE.Group();
+      lowerAssy.position.set(lowerX, Y_RAIL, lowerZ);
+      laneGrp.add(lowerAssy);
+      dynParts.lowerAssemblies.push(lowerAssy);
+
+      // Lower disc Ø200 x 1.8 mm tilted 0.75° so leading edge cuts
+      const lowerDiscPivot = new THREE.Group();
+      lowerDiscPivot.rotation.z = -0.75 * Math.PI / 180;
+      lowerAssy.add(lowerDiscPivot);
+      const lowerDisc = addCyl(lowerDiscPivot, DISC_RADIUS, DISC_RADIUS, DISC_VISUAL_THICK, 40, mats.disc, 0, -0.016, 0, 'discs');
+      // Add visual tooth/mark lines so rotation is unmistakably clear
+      addBox(lowerDisc, DISC_RADIUS * 1.9, DISC_VISUAL_THICK + 0.0006, 0.005, mats.steelDark, 0, 0, 0, 'discs');
+      addBox(lowerDisc, 0.005, DISC_VISUAL_THICK + 0.0006, DISC_RADIUS * 1.9, mats.steelDark, 0, 0, 0, 'discs');
+      addCyl(lowerDisc, 0.018, 0.018, 0.014, 16, mats.accent, 0, 0, 0, 'discs'); // flange
+      dynParts.lowerDiscs.push(lowerDiscPivot);
+      animRefs.cuttingDiscs.push({ mesh: lowerDisc, dir: 1 }); // CCW from above (+rotation.y)
+      tagMesh(lowerDisc, 'discs');
+
+      // Lower safety guard around disc
+      const lGuard = addCyl(lowerAssy, DISC_RADIUS + 0.014, DISC_RADIUS + 0.014, 0.036, 28, mats.guard, 0, -0.025, 0, 'guards');
+      dynParts.guards.push(lGuard);
+      tagMesh(lGuard, 'guards');
+
+      // Lower shaft, independent bearing unit, dust seal & flexible coupling
+      const lBearingGrp = new THREE.Group();
+      lowerAssy.add(lBearingGrp);
+      dynParts.bearingAssemblies.push(lBearingGrp);
+      addCyl(lBearingGrp, 0.012, 0.012, 0.21, 14, mats.steel, 0, -0.115, 0, 'bearings'); // Ø20-25mm shaft
+      addCyl(lBearingGrp, 0.032, 0.032, 0.016, 16, mats.belt, 0, -0.042, 0, 'bearings');  // dust seal
+      addBox(lBearingGrp, 0.088, 0.075, 0.088, mats.bearing, 0, -0.095, 0, 'bearings');  // bearing housing
+      addCyl(lBearingGrp, 0.026, 0.026, 0.036, 16, mats.accent, 0, -0.175, 0, 'bearings'); // flexible coupling
+      // 4 threaded adjustment leadscrews with graduation collars
+      [-0.055, 0.055].forEach(function (sx) {
+        [-0.055, 0.055].forEach(function (sz) {
+          addCyl(lBearingGrp, 0.0055, 0.0055, 0.24, 8, mats.steelDark, sx, -0.19, sz, 'bearings');
+        });
+      });
+      tagMesh(lBearingGrp, 'bearings');
+
+      // Lower vertical motor (0.37–0.55 kW, 2-pole)
+      const lMotorGrp = new THREE.Group();
+      lowerAssy.add(lMotorGrp);
+      dynParts.motorAssemblies.push(lMotorGrp);
+      addCyl(lMotorGrp, 0.068, 0.068, 0.19, 20, mats.motor, 0, -0.29, 0, 'motors');
+      addBox(lMotorGrp, 0.05, 0.07, 0.055, mats.motor, 0.068, -0.27, 0, 'motors'); // terminal box
+      tagMesh(lMotorGrp, 'motors');
+
+      // ---- 3. Upper Cutting Disc, Bearing, Coupling, Leadscrews & Motor ----
+      // Exact spec coordinates: X = +220 mm (+0.22 m), Z = -80 mm (-0.08 m)
+      const upperX = X_CUT_CENTER + 0.22;
+      const upperZ = -0.08;
+
+      const upperAssy = new THREE.Group();
+      upperAssy.position.set(upperX, Y_RAIL, upperZ);
+      laneGrp.add(upperAssy);
+      dynParts.upperAssemblies.push(upperAssy);
+
+      const upperDiscPivot = new THREE.Group();
+      upperDiscPivot.rotation.z = 0.75 * Math.PI / 180;
+      upperAssy.add(upperDiscPivot);
+      const upperDisc = addCyl(upperDiscPivot, DISC_RADIUS, DISC_RADIUS, DISC_VISUAL_THICK, 40, mats.disc, 0, 0.072, 0, 'discs');
+      addBox(upperDisc, DISC_RADIUS * 1.9, DISC_VISUAL_THICK + 0.0006, 0.005, mats.steelDark, 0, 0, 0, 'discs');
+      addBox(upperDisc, 0.005, DISC_VISUAL_THICK + 0.0006, DISC_RADIUS * 1.9, mats.steelDark, 0, 0, 0, 'discs');
+      addCyl(upperDisc, 0.018, 0.018, 0.014, 16, mats.accent, 0, 0, 0, 'discs');
+      dynParts.upperDiscs.push(upperDiscPivot);
+      animRefs.cuttingDiscs.push({ mesh: upperDisc, dir: 1 }); // CCW from above
+      tagMesh(upperDisc, 'discs');
+
+      // Upper guard
+      const uGuard = addCyl(upperDiscPivot, DISC_RADIUS + 0.014, DISC_RADIUS + 0.014, 0.036, 28, mats.guard, 0, 0.084, 0, 'guards');
+      dynParts.guards.push(uGuard);
+      tagMesh(uGuard, 'guards');
+
+      // Upper shaft, bearing unit, seal & flexible coupling
+      const uBearingGrp = new THREE.Group();
+      upperDiscPivot.add(uBearingGrp);
+      dynParts.bearingAssemblies.push(uBearingGrp);
+      addCyl(uBearingGrp, 0.012, 0.012, 0.21, 14, mats.steel, 0, 0.175, 0, 'bearings');
+      addCyl(uBearingGrp, 0.032, 0.032, 0.016, 16, mats.belt, 0, 0.098, 0, 'bearings');
+      addBox(uBearingGrp, 0.088, 0.075, 0.088, mats.bearing, 0, 0.155, 0, 'bearings');
+      addCyl(uBearingGrp, 0.026, 0.026, 0.036, 16, mats.accent, 0, 0.235, 0, 'bearings');
+      tagMesh(uBearingGrp, 'bearings');
+
+      // Upper vertical motor (mounted up to overhead beam)
+      const uMotorGrp = new THREE.Group();
+      upperDiscPivot.add(uMotorGrp);
+      dynParts.motorAssemblies.push(uMotorGrp);
+      addCyl(uMotorGrp, 0.068, 0.068, 0.19, 20, mats.motor, 0, 0.35, 0, 'motors');
+      addBox(uMotorGrp, 0.05, 0.07, 0.055, mats.motor, 0.068, 0.34, 0, 'motors');
+      // Vertical adjustment leadscrews to overhead beam
+      [-0.045, 0.045].forEach(function (sx) {
+        addCyl(uMotorGrp, 0.006, 0.006, 0.34, 8, mats.steelDark, sx, 0.56, 0, 'motors');
+      });
+      tagMesh(uMotorGrp, 'motors');
+
+      // ---- 4. Pusher Finger Chain (LEFT of lane: Z = -68 mm and -118 mm) ----
+      const pGrp = new THREE.Group();
+      laneGrp.add(pGrp);
+      dynParts.pusherAssemblies.push(pGrp);
+      addBox(pGrp, LANE_LEN, 0.022, 0.014, mats.steelDark, (X_LANE_START + X_LANE_END) / 2, Y_RAIL + 0.01, -0.068, 'pusher');
+      addBox(pGrp, LANE_LEN, 0.022, 0.014, mats.steelDark, (X_LANE_START + X_LANE_END) / 2, Y_RAIL + 0.01, -0.118, 'pusher');
+      // Sprockets at both ends
+      [X_LANE_START + 0.04, X_LANE_END - 0.08].forEach(function (spX) {
+        const sp = addCyl(pGrp, 0.032, 0.032, 0.014, 16, mats.steel, spX, Y_RAIL + 0.01, -0.093, 'pusher');
+        sp.rotation.x = Math.PI / 2;
+      });
+      // Rubber pusher fingers every 100 mm (visual subsample on far lanes for crispness & perf, dense near hero lane)
+      const isHero = (modIdx === 1 && laneIdx === 1);
+      const fingerPitch = isHero ? 0.10 : 0.20;
+      const numFingers = Math.floor(LANE_LEN / fingerPitch);
+      for (let f = 0; f < numFingers; f++) {
+        const fm = addBox(pGrp, 0.014, 0.024, 0.066, mats.finger, 0, Y_RAIL + 0.028, -0.085, 'pusher');
+        animRefs.pusherFingers.push({
+          mesh: fm,
+          startX: X_LANE_START + 0.05,
+          len: LANE_LEN - 0.12,
+          offset: (f / numFingers) * (LANE_LEN - 0.12)
+        });
+      }
+      tagMesh(pGrp, 'pusher');
+
+      // ---- 5. Upper Hold-down Belts (2 thin belts 12 x 5 mm pressing on shoulder) ----
+      const hGrp = new THREE.Group();
+      laneGrp.add(hGrp);
+      dynParts.holdAssemblies.push(hGrp);
+      [-0.018, 0.018].forEach(function (hz) {
+        addBox(hGrp, 0.85, 0.008, 0.012, mats.belt, X_CUT_CENTER + 0.20, Y_RAIL + 0.056, hz, 'hold');
+        [X_CUT_CENTER - 0.22, X_CUT_CENTER + 0.62].forEach(function (px) {
+          const pul = addCyl(hGrp, 0.022, 0.022, 0.014, 14, mats.steel, px, Y_RAIL + 0.078, hz, 'hold');
+          pul.rotation.x = Math.PI / 2;
+        });
+      });
+      tagMesh(hGrp, 'hold');
+
+      // ---- 6. Garlic Heads Riding on This Lane (EXACTLY on rails at Y = Y_RAIL!) ----
+      // Dense production-line fill: 24 heads per lane x 8 lanes = 192 heads on alignment & cutting
+      const numHeads = 24;
+      for (let g = 0; g < numHeads; g++) {
+        const hRoot = new THREE.Group();
+        hRoot.position.y = Y_RAIL; // Sit directly on top of the stainless support rails!
+        laneGrp.add(hRoot);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(GARLIC_RADIUS, 12, 10), mats.garlic);
+        bulb.scale.set(1.05, 0.88, 1.05);
+        bulb.position.y = GARLIC_RADIUS * 0.88; // bottom flush with rail top surface
+        bulb.castShadow = true; bulb.receiveShadow = true;
+        hRoot.add(bulb);
+        const rootTuft = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.011, 0.032, 7), mats.root);
+        rootTuft.position.y = -0.016; // hangs down cleanly between the two rails
+        hRoot.add(rootTuft);
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.009, 0.042, 7), mats.garlic);
+        neck.position.y = GARLIC_RADIUS * 1.72 + 0.018;
+        hRoot.add(neck);
+        tagMesh(hRoot, 'garlic');
+
+        animRefs.laneHeads.push({
+          grp: hRoot,
+          root: rootTuft,
+          neck: neck,
+          startX: X_LANE_START + 0.10,
+          len: LANE_LEN - 0.20,
+          offset: (g / numHeads) * (LANE_LEN - 0.20)
+        });
+      }
+    });
+  });
+
+  // ==================== SEATED WORKERS (Stage 7 Alignment Aisle & Outer Sides) ====================
+  function createSeatedWorker(x, z, faceDirZ) {
+    // faceDirZ = -1 faces toward -Z (left), +1 faces toward +Z (right)
+    const wg = new THREE.Group();
+    wg.position.set(x, 0, z);
+    wg.rotation.y = faceDirZ > 0 ? 0 : Math.PI;
+    // Ergonomic industrial stool (seat at Y = 0.56 m for 0.96 m rail work height)
+    addCyl(wg, 0.21, 0.24, 0.03, 14, mats.steelDark, 0, 0.015, 0, 'workers');
+    addCyl(wg, 0.032, 0.032, 0.52, 10, mats.steel, 0, 0.28, 0, 'workers');
+    addCyl(wg, 0.16, 0.16, 0.04, 12, mats.steelDark, 0, 0.22, 0, 'workers'); // footrest ring
+    addCyl(wg, 0.19, 0.19, 0.055, 14, mats.belt, 0, 0.555, 0, 'workers'); // padded seat
+    // Seated thighs (+Z forward toward rail)
+    addBox(wg, 0.11, 0.10, 0.38, mats.workersBody, -0.09, 0.62, 0.16, 'workers');
+    addBox(wg, 0.11, 0.10, 0.38, mats.workersBody, 0.09, 0.62, 0.16, 'workers');
+    // Calves resting down toward floor/footrest
+    addBox(wg, 0.10, 0.42, 0.10, mats.workersBody, -0.09, 0.38, 0.34, 'workers');
+    addBox(wg, 0.10, 0.42, 0.10, mats.workersBody, 0.09, 0.38, 0.34, 'workers');
+    // Torso (slight ergonomic forward lean)
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.48, 0.20), mats.workersBody);
+    torso.position.set(0, 0.88, -0.02);
+    torso.rotation.x = 0.18;
+    torso.castShadow = true;
+    torso.userData.mechCat = 'workers';
+    wg.add(torso);
+    // Subtle safety vest band
+    const vest = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.24, 0.215), mats.workersVest);
+    vest.position.set(0, 0.89, -0.02);
+    vest.rotation.x = 0.18;
+    vest.userData.mechCat = 'workers';
+    wg.add(vest);
+    // Head + cap
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 10), mats.workersHead);
+    head.position.set(0, 1.24, 0.05);
+    head.castShadow = true;
+    head.userData.mechCat = 'workers';
+    wg.add(head);
+    addCyl(wg, 0.112, 0.112, 0.05, 12, mats.workersVest, 0, 1.30, 0.05, 'workers');
+    // Arms reaching smoothly to rail height (Y = 0.96 m)
+    [-0.19, 0.19].forEach(function (ax) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.44), mats.workersBody);
+      arm.position.set(ax, 1.00, 0.26);
+      arm.rotation.x = 0.12;
+      arm.castShadow = true;
+      arm.userData.mechCat = 'workers';
+      wg.add(arm);
+    });
+    tagMesh(wg, 'workers');
+    return wg;
+  }
+
+  const workersGroup = new THREE.Group();
+  lineGroup.add(workersGroup);
+  // Center aisle (1.80 m clear gap between Z=-0.90 and Z=+0.90): two opposing rows of seated workers!
+  const workerXs = [2.85, 3.60, 4.35, 5.10];
+  workerXs.forEach(function (wx) {
+    // Facing Module 0 (-Z) — sitting at Z = -0.38
+    workersGroup.add(createSeatedWorker(wx, -0.38, -1));
+    // Facing Module 1 (+Z) — sitting at Z = +0.38
+    workersGroup.add(createSeatedWorker(wx, 0.38, 1));
+    // Outer side of Module 0 (facing +Z, between module edge -2.40 and return belt -3.05)
+    workersGroup.add(createSeatedWorker(wx, -2.56, 1));
+    // Outer side of Module 1 (facing -Z, between module edge +2.40 and return belt +3.05)
+    workersGroup.add(createSeatedWorker(wx, 2.56, -1));
+  });
+  // Anti-fatigue floor mats under seated aisles
+  addBox(workersGroup, 3.2, 0.012, 1.56, mats.belt, 3.95, 0.006, 0, 'workers');
+  addBox(workersGroup, 3.2, 0.012, 0.52, mats.belt, 3.95, 0.006, -2.58, 'workers');
+  addBox(workersGroup, 3.2, 0.012, 0.52, mats.belt, 3.95, 0.006, 2.58, 'workers');
+
+  // ==================== WASTE CONVEYOR & CYCLONE DUST COLLECTOR ====================
+  const wasteGrp = new THREE.Group();
+  lineGroup.add(wasteGrp);
+  // Waste belt under cutting station going out past both widened modules to +Z side
+  addBox(wasteGrp, 0.65, 0.06, 7.2, mats.belt, X_CUT_CENTER, 0.28, 0.35);
+  addBox(wasteGrp, 0.65, 0.14, 0.03, mats.steelDark, X_CUT_CENTER - 0.34, 0.33, 0.35);
+  addBox(wasteGrp, 0.65, 0.14, 0.03, mats.steelDark, X_CUT_CENTER + 0.34, 0.33, 0.35);
+  addSupportLegs(wasteGrp, X_CUT_CENTER - 0.28, X_CUT_CENTER + 0.28, 0.30, 0.25, 2, mats.chassis);
+  // Waste bin at end
+  addBox(wasteGrp, 0.9, 0.55, 0.9, mats.chassis, X_CUT_CENTER, 0.275, 3.85);
+  tagMesh(wasteGrp, 'other');
+
+  // Cyclone Dust Collector on -Z side behind Stage 8 (clear of outer return line)
+  const cycGrp = new THREE.Group();
+  cycGrp.position.set(X_CUT_CENTER, 0, -3.75);
+  lineGroup.add(cycGrp);
+  addCyl(cycGrp, 0.42, 0.42, 1.35, 24, mats.duct, 0, 2.35, 0);
+  addCyl(cycGrp, 0.42, 0.09, 1.15, 24, mats.duct, 0, 1.10, 0);
+  addBox(cycGrp, 0.65, 0.55, 0.65, mats.chassis, 0, 0.275, 0);
+  addCyl(cycGrp, 0.18, 0.18, 0.72, 16, mats.motor, 0, 3.35, 0);
+  // Overhead suction manifold connecting cyclone to both widened module hoods
+  const manifold = addCyl(lineGroup, 0.11, 0.11, 5.95, 16, mats.duct, X_CUT_CENTER, 2.35, -0.78);
+  manifold.rotation.x = Math.PI / 2;
+  tagMesh(cycGrp, 'guards');
+  tagMesh(manifold, 'guards');
+
+  // ==================== STAGE 9: POST-CUT TRANSFER / CLEANING BELT ====================
+  const stage9 = new THREE.Group();
+  lineGroup.add(stage9);
+  MODULE_CENTERS_Z.forEach(function (mZ) {
+    addSupportLegs(stage9, 7.55, 9.45, 0.64, Y_RAIL - 0.04, 2, mats.chassis);
+    // Belt matching module width (1.20 m) — yellow bulky brushes removed cleanly
+    addBox(stage9, 2.2, 0.06, 1.20, mats.belt, 8.5, Y_RAIL - 0.03, mZ);
+    addBox(stage9, 2.2, 0.16, 0.03, mats.steel, 8.5, Y_RAIL + 0.08, mZ - 0.615);
+    addBox(stage9, 2.2, 0.16, 0.03, mats.steel, 8.5, Y_RAIL + 0.08, mZ + 0.615);
+    // Subtle dark rubber guide strips along sides
+    addBox(stage9, 2.2, 0.03, 0.02, mats.steelDark, 8.5, Y_RAIL + 0.015, mZ - 0.58);
+    addBox(stage9, 2.2, 0.03, 0.02, mats.steelDark, 8.5, Y_RAIL + 0.015, mZ + 0.58);
+  });
+  tagMesh(stage9, 'other');
+
+  // ==================== STAGE 10: INSPECTION & DUAL RETURN CONVEYORS ====================
+  const stage10 = new THREE.Group();
+  lineGroup.add(stage10);
+  MODULE_CENTERS_Z.forEach(function (mZ) {
+    addSupportLegs(stage10, 9.75, 11.45, 0.64, Y_RAIL - 0.04, 2, mats.chassis);
+    addBox(stage10, 2.0, 0.06, 1.20, mats.belt, 10.6, Y_RAIL - 0.03, mZ);
+    addBox(stage10, 2.0, 0.16, 0.03, mats.steel, 10.6, Y_RAIL + 0.08, mZ - 0.615);
+    addBox(stage10, 2.0, 0.16, 0.03, mats.steel, 10.6, Y_RAIL + 0.08, mZ + 0.615);
+  });
+  // Two Return Lines (shifted outward to ±RETURN_Z to clear outer seated workers)
+  [-RETURN_Z, RETURN_Z].forEach(function (rZ) {
+    addBox(stage10, 8.2, 0.055, 0.42, mats.belt, 6.7, Y_RAIL - 0.025, rZ);
+    addBox(stage10, 8.2, 0.12, 0.025, mats.steel, 6.7, Y_RAIL + 0.05, rZ - 0.22);
+    addBox(stage10, 8.2, 0.12, 0.025, mats.steel, 6.7, Y_RAIL + 0.05, rZ + 0.22);
+    addSupportLegs(stage10, 2.8, 10.6, 0.22, Y_RAIL - 0.05, 5, mats.chassis);
+    // Transfer chutes at both ends connecting return belt to module outer edge (±2.25 m)
+    const sign = rZ < 0 ? -1 : 1;
+    makeSideGuidePlate(stage10, 10.5, sign * 2.25, 10.8, rZ, Y_RAIL, 0.14, 0.025, mats.accent);
+    makeSideGuidePlate(stage10, 2.9, sign * 2.25, 2.6, rZ, Y_RAIL, 0.14, 0.025, mats.accent);
+  });
+  tagMesh(stage10, 'other');
+
+  // ==================== STAGE 11: DELIVERY TO EXISTING SIZING MACHINE ====================
+  const stage11 = new THREE.Group();
+  lineGroup.add(stage11);
+  // Converging guide plates merging both widened modules (width 4.5 -> 1.1 m)
+  makeSideGuidePlate(stage11, 11.6, -2.25, 12.6, -0.55, Y_RAIL, 0.18, 0.03, mats.steel);
+  makeSideGuidePlate(stage11, 11.6, 2.25, 12.6, 0.55, Y_RAIL, 0.18, 0.03, mats.steel);
+  addBox(stage11, 1.85, 0.06, 1.10, mats.belt, 12.5, Y_RAIL - 0.03, 0);
+  addSupportLegs(stage11, 11.7, 13.3, 0.57, Y_RAIL - 0.04, 2, mats.chassis);
+  // Existing Sizing Machine envelope at X = 14.0
+  addBox(stage11, 1.65, 1.62, 1.65, mats.steelDark, 14.15, 0.81, 0);
+  addBox(stage11, 1.72, 0.08, 1.72, mats.accent, 14.15, 1.65, 0);
+  tagMesh(stage11, 'other');
+
+  // ==================== GARLIC HEADS ON CONVEYORS (Stages 3..6 & 9..11) — High Density ====================
+  const beltHeadGeo = new THREE.SphereGeometry(GARLIC_RADIUS, 10, 8);
+  const BELT_HEAD_COUNT = 280;
+  const beltHeadInst = new THREE.InstancedMesh(beltHeadGeo, mats.garlic, BELT_HEAD_COUNT);
+  beltHeadInst.castShadow = true;
+  beltHeadInst.receiveShadow = true;
+  beltHeadInst.userData.mechCat = 'garlic';
+  lineGroup.add(beltHeadInst);
+  mechGroups.garlic.push(beltHeadInst);
+
+  const beltHeadData = [];
+  for (let i = 0; i < BELT_HEAD_COUNT; i++) {
+    const r1 = Math.sin((i + 1) * 91.7) * 43758.5453; const f1 = r1 - Math.floor(r1);
+    const r2 = Math.sin((i + 1) * 37.3) * 43758.5453; const f2 = r2 - Math.floor(r2);
+    beltHeadData.push({
+      u: (i / BELT_HEAD_COUNT + f1 * 0.018) % 1,
+      zOff: (f2 - 0.5) * 0.88,
+      modIdx: i % 2,
+      isReturn: i % 10 === 0,
+      scale: i % 2 === 0 ? (0.86 + f1 * 0.16) : (1.02 + f2 * 0.16) // small (40-52) vs large (52-65)
+    });
+  }
+  const headDummy = new THREE.Object3D();
+
+  // ==================== DIMENSION LABELS (3D -> 2D projected) ====================
+  const DIM_LABELS = [
+    { pos: new THREE.Vector3(X_CUT_CENTER - 0.23, Y_RAIL - 0.04, HERO_LANE_Z - 0.08), ar: 'القرص السفلي', en: 'X=-230, Z=-80, Ø200' },
+    { pos: new THREE.Vector3(X_CUT_CENTER + 0.22, Y_RAIL + 0.11, HERO_LANE_Z - 0.08), ar: 'القرص العلوي', en: 'X=+220, Z=-80, Ø200' },
+    { pos: new THREE.Vector3(X_CUT_CENTER - 0.23, Y_RAIL - 0.30, HERO_LANE_Z - 0.08), ar: 'موتور سفلي', en: '0.37–0.55 kW (~350mm)' },
+    { pos: new THREE.Vector3(X_CUT_CENTER + 0.22, Y_RAIL + 0.42, HERO_LANE_Z - 0.08), ar: 'موتور علوي', en: '0.37–0.55 kW (~450mm)' },
+    { pos: new THREE.Vector3(X_CUT_CENTER, Y_RAIL + 0.03, HERO_LANE_Z - 0.095), ar: 'جنزير أصابع', en: 'Z=-68/-118 | 100mm' },
+    { pos: new THREE.Vector3(X_CUT_CENTER - 0.60, Y_RAIL + 0.04, HERO_LANE_Z), ar: 'قضيبا السند', en: '1.5×14mm | 30/34mm' },
+    { pos: new THREE.Vector3(X_CUT_CENTER, Y_RAIL + 0.01, HERO_MODULE_Z + 0.15), ar: 'خطوة المسارات', en: '300 mm pitch' },
+    { pos: new THREE.Vector3(3.95, 1.38, 0), ar: 'ممر عمال جالسين', en: '1.80 m clear aisle' }
+  ];
+
+  const labelsLayer = document.getElementById('labels-layer');
+  const labelEls = DIM_LABELS.map(function (d) {
+    const el = document.createElement('div');
+    el.className = 'dim-label';
+    el.innerHTML = d.en + '<span class="ar">' + d.ar + '</span>';
+    el.style.display = 'none';
+    labelsLayer.appendChild(el);
+    return { el: el, pos: d.pos };
+  });
+
+  function updateLabels() {
+    if (!appState.showLabels) {
+      labelEls.forEach(function (l) { l.el.style.display = 'none'; });
+      return;
+    }
+    const w = window.innerWidth, h = window.innerHeight;
+    const v = new THREE.Vector3();
+    labelEls.forEach(function (item) {
+      v.copy(item.pos).project(camera);
+      if (v.z > 1 || v.z < -1) {
+        item.el.style.display = 'none';
+        return;
+      }
+      const x = (v.x * 0.5 + 0.5) * w;
+      const y = (-v.y * 0.5 + 0.5) * h;
+      item.el.style.display = 'block';
+      item.el.style.left = x + 'px';
+      item.el.style.top = y + 'px';
+    });
+  }
+
+  // ==================== APPLY SLIDERS & MECHANICAL UPDATES ====================
+  function applyMechanicalParams() {
+    // 1. Rail gap
+    const halfGap = (appState.railGapMm / 1000) / 2;
+    dynParts.leftRails.forEach(function (r) { r.position.z = -halfGap - 0.002; });
+    dynParts.rightRails.forEach(function (r) { r.position.z = halfGap + 0.002; });
+
+    // 2. Lower cut depth (affects disc height under rail)
+    const exp = appState.explode;
+    const lowerShiftY = -appState.lowerCutMm * 0.001;
+    dynParts.lowerAssemblies.forEach(function (g) {
+      g.position.y = Y_RAIL + lowerShiftY - exp * 0.34;
+    });
+
+    // 3. Upper disc height = shoulder (~48mm) + neck length (6..25mm)
+    const neckMeters = appState.neckMm / 1000;
+    const upperDeltaY = (neckMeters - 0.015);
+    dynParts.upperAssemblies.forEach(function (g) {
+      g.position.y = Y_RAIL + upperDeltaY + exp * 0.42;
+    });
+
+    // 4. Exploded offsets for other assemblies
+    dynParts.guards.forEach(function (g) {
+      if (g.parent && g.parent.position && g.position.y > 0.25) {
+        g.position.y = Y_RAIL + 0.36 + exp * 0.72;
+      }
+    });
+    dynParts.beams.forEach(function (b) {
+      b.position.y = Y_RAIL + 0.85 + exp * 0.65;
+    });
+    dynParts.holdAssemblies.forEach(function (h) {
+      h.position.y = exp * 0.22;
+    });
+    dynParts.pusherAssemblies.forEach(function (p) {
+      p.position.z = -exp * 0.14;
+    });
+
+    // 5. Guard visibility
+    dynParts.guards.forEach(function (g) {
+      g.visible = appState.showGuards && (appState.isolated === 'all' || appState.isolated === 'guards');
+    });
+
+    // 6. Clipping plane for side cross-section
+    const planes = appState.sectionCut ? [sectionPlane] : [];
+    Object.keys(mats).forEach(function (k) {
+      mats[k].clippingPlanes = planes;
+      mats[k].needsUpdate = true;
+    });
+  }
+
+  function applyIsolation() {
+    const iso = appState.isolated;
+    lineGroup.traverse(function (obj) {
+      if (!obj.isMesh) return;
+      const cat = obj.userData.mechCat || 'other';
+      if (iso === 'all') {
+        obj.visible = true;
+      } else {
+        obj.visible = (cat === iso);
+      }
+    });
+    if (!appState.showGuards && iso === 'all') {
+      dynParts.guards.forEach(function (g) { g.visible = false; });
+    }
+  }
+
+  function updateCalculations() {
+    const tph = appState.tonsPerDay / appState.hoursPerDay;
+    const reqHps = (tph * 1000 * 1000) / 3600 / 62; // 62 g assumed head weight
+    const capHps = 8 * (appState.laneSpeed / 0.10) * 0.85; // 8 lanes, 100 mm pitch, 85% occupancy
+    const ratio = (capHps / reqHps) * 100;
+    const rimSpd = Math.PI * 0.200 * (appState.discRpm / 60); // Ø200 mm
+    const jumboMin = 1.0 / (tph / 60); // ~1 ton per jumbo
+
+    document.getElementById('val-lower-cut').textContent = appState.lowerCutMm.toFixed(1) + ' mm';
+    document.getElementById('val-neck').textContent = appState.neckMm + ' mm';
+    document.getElementById('val-rail-gap').textContent = appState.railGapMm + ' mm';
+    document.getElementById('val-disc-rpm').textContent = appState.discRpm + ' RPM';
+    document.getElementById('val-lane-spd').textContent = appState.laneSpeed.toFixed(2) + ' م/ث';
+    document.getElementById('val-tons').textContent = appState.tonsPerDay + ' طن';
+    document.getElementById('val-hours').textContent = appState.hoursPerDay + ' ساعة';
+
+    document.getElementById('note-rim-spd').textContent =
+      'محيطية: ' + rimSpd.toFixed(1) + ' م/ث (النطاق: 14–31 م/ث)';
+    document.getElementById('note-cap-ratio').textContent =
+      'كفاية المسارات: ' + ratio.toFixed(0) + '% من المطلوب';
+
+    document.getElementById('kpi-tph').textContent = tph.toFixed(2) + ' t/h';
+    document.getElementById('kpi-req-hps').textContent = reqHps.toFixed(1) + ' رأس/ث';
+    const capEl = document.getElementById('kpi-cap-hps');
+    capEl.textContent = capHps.toFixed(1) + ' رأس/ث';
+    capEl.className = 'kpi-val ' + (ratio >= 98 ? 'ok' : 'warn');
+
+    const rimEl = document.getElementById('kpi-rim-spd');
+    rimEl.textContent = rimSpd.toFixed(1) + ' م/ث';
+    rimEl.className = 'kpi-val ' + (rimSpd >= 14 && rimSpd <= 31 ? 'ok' : 'warn');
+
+    document.getElementById('kpi-jumbo').textContent = jumboMin.toFixed(1) + ' د';
+
+    // Management modal sync
+    document.getElementById('ms-tph').textContent = tph.toFixed(2) + ' t/h';
+    document.getElementById('ms-day').textContent = appState.tonsPerDay + ' t / ' + appState.hoursPerDay + ' h';
+    document.getElementById('ms-req').textContent = reqHps.toFixed(1) + ' رأس/ث';
+    document.getElementById('ms-cap').textContent = capHps.toFixed(1) + ' رأس/ث (' + ratio.toFixed(0) + '%)';
+    document.getElementById('ms-jumbo').textContent = 'كل ' + jumboMin.toFixed(1) + ' د (قادوس 2 جامبو)';
+  }
+
+  // ==================== SMOOTH CAMERA TRANSITION ====================
+  let camAnim = null;
+  function tweenCamera(pos, target, duration) {
+    camAnim = {
+      startPos: camera.position.clone(),
+      endPos: new THREE.Vector3(pos[0], pos[1], pos[2]),
+      startTarget: controls.target.clone(),
+      endTarget: new THREE.Vector3(target[0], target[1], target[2]),
+      elapsed: 0,
+      duration: duration || 0.9
+    };
+  }
+
+  function showStageInfo(title, body, meta) {
+    document.getElementById('info-title').textContent = title;
+    document.getElementById('info-body').textContent = body;
+    document.getElementById('info-meta').innerHTML = meta || '';
+    document.getElementById('stage-info-card').classList.remove('hidden');
+  }
+
+  // ==================== UI BINDINGS ====================
+  // Build 11 stage buttons
+  const stagesGrid = document.getElementById('stages-grid');
+  STAGES.forEach(function (st) {
+    const b = document.createElement('button');
+    b.className = 'stage-btn';
+    b.dataset.stage = st.num;
+    b.innerHTML = '<span class="num">' + st.num + '</span><span>' + st.name + '</span>';
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.stage-btn').forEach(function (el) { el.classList.remove('active'); });
+      b.classList.add('active');
+      appState.activeStage = st.num;
+      tweenCamera(st.camPos, st.camTarget, 0.95);
+      showStageInfo(
+        'المرحلة ' + st.num + ': ' + st.name,
+        st.desc,
+        '<span>' + st.meta + '</span><span>تصميم مبدئي</span>'
+      );
+    });
+    stagesGrid.appendChild(b);
+  });
+
+  // View preset buttons
+  function setViewBtn(activeId) {
+    ['btn-view-line', 'btn-view-station', 'btn-view-single'].forEach(function (id) {
+      document.getElementById(id).classList.toggle('active', id === activeId);
+    });
+  }
+
+  document.getElementById('btn-view-line').addEventListener('click', function () {
+    setViewBtn('btn-view-line');
+    appState.viewMode = 'line';
+    appState.sectionCut = false;
+    document.getElementById('btn-section').classList.remove('active');
+    applyMechanicalParams();
+    tweenCamera([1.5, 9.2, 19.5], [1.2, 0.9, 0], 1.0);
+    showStageInfo('نظرة عامة على الخط كاملًا', 'المراحل الـ11 من استقبال الجامبو وحتى ماكينة التحجيم الموجودة، ضمن مساحة تقديرية 30 × 7 متر مع سير مخلفات وشفط بسيكلون.', '<span>8 مسارات (موديولين × 4)</span><span>30 × 7 م</span>');
+  });
+
+  document.getElementById('btn-view-station').addEventListener('click', function () {
+    setViewBtn('btn-view-station');
+    appState.viewMode = 'station';
+    tweenCamera([6.3, 2.55, 4.1], [6.3, 1.02, 0], 0.95);
+    showStageInfo('محطة القص — 8 مسارات', 'موديولان × 4 مسارات (خطوة 300 مم). لكل قرص موتور مستقل (16 موتور، 5.9–8.8 kW) مع وحدة كراسي وكوبلن مرن وهود شفط للسيكلون.', '<span>X=-230 (سفلي) | X=+220 (علوي)</span><span>Z=-80 مم</span>');
+  });
+
+  document.getElementById('btn-view-single').addEventListener('click', function () {
+    setViewBtn('btn-view-single');
+    appState.viewMode = 'single';
+    appState.showLabels = true;
+    document.getElementById('btn-labels').classList.add('active');
+    tweenCamera([X_CUT_CENTER + 0.08, Y_RAIL + 0.38, HERO_LANE_Z + 0.98], [X_CUT_CENTER, Y_RAIL + 0.02, HERO_LANE_Z - 0.02], 0.95);
+    showStageInfo('مسار مفرد بالإحداثيات الدقيقة', 'لاحظ قضيبي السند الاستانلس، القرص السفلي عند X=-230 و Z=-80 بخلوص 0.5 مم، القرص العلوي عند X=+220 و Z=-80، وجنزير أصابع الدفع يسار المسار (Z=-68 و-118).', '<span>Ø200 × 1.8 مم</span><span>دوران عكس عقارب الساعة من أعلى</span>');
+  });
+
+  // Dock tabs
+  document.querySelectorAll('.dock-tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      const target = tab.dataset.tab;
+      document.querySelectorAll('.dock-tab').forEach(function (t) { t.classList.remove('active'); });
+      document.querySelectorAll('.tab-pane').forEach(function (p) { p.classList.remove('active'); });
+      tab.classList.add('active');
+      document.getElementById('tab-' + target).classList.add('active');
+      document.getElementById('bottom-dock').classList.remove('collapsed');
+      document.getElementById('btn-dock-toggle').textContent = 'إخفاء اللوحة ▾';
+    });
+  });
+
+  document.getElementById('btn-dock-toggle').addEventListener('click', function () {
+    const dock = document.getElementById('bottom-dock');
+    const isCol = dock.classList.toggle('collapsed');
+    this.textContent = isCol ? 'إظهار اللوحة ▴' : 'إخفاء اللوحة ▾';
+  });
+
+  document.getElementById('info-close').addEventListener('click', function () {
+    document.getElementById('stage-info-card').classList.add('hidden');
+  });
+
+  // Play / Pause
+  document.getElementById('btn-play').addEventListener('click', function () {
+    appState.playing = !appState.playing;
+    this.classList.toggle('active', appState.playing);
+    this.textContent = appState.playing ? '⏸ إيقاف الحركة' : '▶ تشغيل حي';
+  });
+
+  // Dimension Labels
+  document.getElementById('btn-labels').addEventListener('click', function () {
+    appState.showLabels = !appState.showLabels;
+    this.classList.toggle('active', appState.showLabels);
+    updateLabels();
+  });
+
+  // Side Cross-Section
+  document.getElementById('btn-section').addEventListener('click', function () {
+    appState.sectionCut = !appState.sectionCut;
+    this.classList.toggle('active', appState.sectionCut);
+    applyMechanicalParams();
+    if (appState.sectionCut) {
+      tweenCamera([X_CUT_CENTER, Y_RAIL + 0.25, HERO_LANE_Z + 1.15], [X_CUT_CENTER, Y_RAIL + 0.01, HERO_LANE_Z - 0.02], 0.85);
+    }
+  });
+
+  // Guards toggle
+  document.getElementById('btn-guards').addEventListener('click', function () {
+    appState.showGuards = !appState.showGuards;
+    this.classList.toggle('active', !appState.showGuards);
+    applyMechanicalParams();
+  });
+
+  // Exploded View slider
+  document.getElementById('sl-explode').addEventListener('input', function () {
+    const v = parseInt(this.value, 10);
+    appState.explode = v / 100;
+    document.getElementById('val-explode').textContent = v + '%';
+    applyMechanicalParams();
+  });
+
+  // Isolate chips
+  document.querySelectorAll('.iso-chip').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      document.querySelectorAll('.iso-chip').forEach(function (c) { c.classList.remove('active'); });
+      chip.classList.add('active');
+      appState.isolated = chip.dataset.iso;
+      applyIsolation();
+    });
+  });
+
+  // Parameter sliders
+  document.getElementById('sl-lower-cut').addEventListener('input', function () {
+    appState.lowerCutMm = parseFloat(this.value);
+    applyMechanicalParams();
+    updateCalculations();
+  });
+  document.getElementById('sl-neck').addEventListener('input', function () {
+    appState.neckMm = parseInt(this.value, 10);
+    applyMechanicalParams();
+    updateCalculations();
+  });
+  document.getElementById('sl-rail-gap').addEventListener('input', function () {
+    appState.railGapMm = parseInt(this.value, 10);
+    applyMechanicalParams();
+    updateCalculations();
+  });
+  document.getElementById('sl-disc-rpm').addEventListener('input', function () {
+    appState.discRpm = parseInt(this.value, 10);
+    updateCalculations();
+  });
+  document.getElementById('sl-lane-spd').addEventListener('input', function () {
+    appState.laneSpeed = parseFloat(this.value);
+    updateCalculations();
+  });
+  document.getElementById('sl-tons').addEventListener('input', function () {
+    appState.tonsPerDay = parseInt(this.value, 10);
+    updateCalculations();
+  });
+  document.getElementById('sl-hours').addEventListener('input', function () {
+    appState.hoursPerDay = parseInt(this.value, 10);
+    updateCalculations();
+  });
+
+  // Management modal
+  const mgmtModal = document.getElementById('mgmt-modal');
+  document.getElementById('btn-mgmt').addEventListener('click', function () { mgmtModal.classList.add('open'); });
+  document.getElementById('btn-mgmt-close').addEventListener('click', function () { mgmtModal.classList.remove('open'); });
+  mgmtModal.addEventListener('click', function (e) {
+    if (e.target === mgmtModal) mgmtModal.classList.remove('open');
+  });
+
+  // ==================== RESIZE ====================
+  window.addEventListener('resize', function () {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // ==================== ANIMATION LOOP ====================
+  const clock = new THREE.Clock();
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+
+    if (camAnim) {
+      camAnim.elapsed += dt;
+      const t = Math.min(camAnim.elapsed / camAnim.duration, 1);
+      const ease = 1 - Math.pow(1 - t, 3);
+      camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+      controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+      if (t >= 1) camAnim = null;
+    }
+    controls.update();
+
+    if (appState.playing) {
+      appState.simTime += dt;
+      const spd = appState.laneSpeed;
+
+      // 1. Spin cutting discs CCW from above (+rotation.y) scaled visually from RPM
+      const omegaVisual = (appState.discRpm / 60) * 0.45;
+      animRefs.cuttingDiscs.forEach(function (d) {
+        d.mesh.rotation.y += d.dir * omegaVisual * dt;
+      });
+
+      // 2. Move inclined belt cleats
+      animRefs.cleats.forEach(function (c) {
+        const u = (c.u + appState.simTime * (spd * 0.32)) % 1;
+        c.grp.position.x = -c.len / 2 + u * c.len;
+      });
+
+      // 3. Vibrate shaker screen slightly
+      if (animRefs.shakerGroup) {
+        animRefs.shakerGroup.position.y = 1.44 + Math.sin(appState.simTime * 38) * 0.008;
+        animRefs.shakerGroup.position.x = -3.8 + Math.cos(appState.simTime * 38) * 0.006;
+      }
+
+      // 4. Move pusher fingers along cutting lanes
+      animRefs.pusherFingers.forEach(function (pf) {
+        const dist = (pf.offset + appState.simTime * spd) % pf.len;
+        pf.mesh.position.x = pf.startX + dist;
+      });
+
+      // 6. Move garlic heads along the 8 cutting lanes (always resting on rail Y = 0!)
+      // Hide roots after passing lower disc (X_CUT_CENTER - 0.23), shorten neck after upper disc (X_CUT_CENTER + 0.22)
+      animRefs.laneHeads.forEach(function (gh) {
+        const dist = (gh.offset + appState.simTime * spd) % gh.len;
+        const x = gh.startX + dist;
+        gh.grp.position.x = x;
+        gh.root.visible = x < (X_CUT_CENTER - 0.23);
+        const cutUpper = x > (X_CUT_CENTER + 0.22);
+        gh.neck.scale.y = cutUpper ? Math.max(0.2, appState.neckMm / 38) : 1.0;
+        gh.neck.position.y = GARLIC_RADIUS * 1.72 + (cutUpper ? 0.006 : 0.018);
+      });
+
+      // 7. Move dense InstancedMesh garlic heads across stages 3..6 and 9..11 (resting exactly on each surface!)
+      for (let i = 0; i < BELT_HEAD_COUNT; i++) {
+        const lh = beltHeadData[i];
+        const u = (lh.u + appState.simTime * (spd * 0.14)) % 1;
+        const mZ = MODULE_CENTERS_Z[lh.modIdx];
+        const sc = lh.scale;
+        const yOff = GARLIC_RADIUS * 0.86 * sc;
+        let px = 0, py = 0, pz = 0;
+
+        if (lh.isReturn) {
+          // Return belt moving BACKWARD from X=10.6 -> 2.8
+          px = 10.6 - u * 7.8;
+          py = Y_RAIL + yOff;
+          pz = (lh.modIdx === 0 ? -RETURN_Z : RETURN_Z) + lh.zOff * 0.32;
+        } else if (u < 0.22) {
+          // Stage 3 inclined belt (-8.4..-5.2)
+          const t = u / 0.22;
+          px = s3x1 + (s3x2 - s3x1) * t;
+          py = s3y1 + (s3y2 - s3y1) * t + yOff;
+          pz = lh.zOff * 1.05;
+        } else if (u < 0.40) {
+          // Stage 4 shaker (-5.2..-2.4)
+          const t = (u - 0.22) / 0.18;
+          px = -5.2 + t * 2.8;
+          py = 1.45 + yOff + Math.sin(appState.simTime * 38) * 0.008;
+          pz = lh.zOff * 1.05;
+        } else if (u < 0.56) {
+          // Stage 5 grader (-2.4..0.2) — separated into 2 grades
+          const t = (u - 0.40) / 0.16;
+          px = -2.4 + t * 2.6;
+          py = 1.40 - t * 0.16 + yOff;
+          pz = (lh.modIdx === 0 ? -0.32 : 0.32) + lh.zOff * 0.48;
+        } else if (u < 0.70) {
+          // Stage 6 diverging tray (0.2..2.4)
+          const t = (u - 0.56) / 0.14;
+          const sign = mZ < 0 ? -1 : 1;
+          px = 0.2 + t * 2.2;
+          py = 1.24 + (Y_RAIL + 0.01 - 1.24) * t + yOff;
+          pz = sign * 0.30 + (mZ - sign * 0.30) * t + lh.zOff * 0.85;
+        } else if (u < 0.88) {
+          // Stage 9 transfer + Stage 10 inspection (7.4..11.6)
+          const t = (u - 0.70) / 0.18;
+          px = 7.4 + t * 4.2;
+          py = Y_RAIL + yOff;
+          pz = mZ + lh.zOff * 0.92;
+        } else {
+          // Stage 11 delivery conveyor (11.6..13.4)
+          const t = (u - 0.88) / 0.12;
+          px = 11.6 + t * 1.8;
+          py = Y_RAIL + yOff;
+          pz = mZ * (1 - t * 0.75) + lh.zOff * 0.55;
+        }
+
+        headDummy.position.set(px, py, pz);
+        headDummy.rotation.set(0, i * 0.7, 0);
+        headDummy.scale.set(1.05 * sc, 0.86 * sc, 1.05 * sc);
+        headDummy.updateMatrix();
+        beltHeadInst.setMatrixAt(i, headDummy.matrix);
+      }
+      beltHeadInst.instanceMatrix.needsUpdate = true;
+    }
+
+    renderer.render(scene, camera);
+    updateLabels();
+  }
+
+  // Initial sync & start
+  applyMechanicalParams();
+  updateCalculations();
+  animate();
+})();
+</script>
+</body>
+</html>
