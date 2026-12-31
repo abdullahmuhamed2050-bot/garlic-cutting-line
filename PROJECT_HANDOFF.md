@@ -16,9 +16,9 @@
 | **مشروع Vercel** | `garlic-cutting-line` (فريق `filfil1` / ID: `prj_0tDciFA2Om9voQchWr5j7nZGVhT0`) | `rootDirectory: "web"` — أي `git push` على `main` ينشر فورًا |
 | **وثيقة البيانات والمتطلبات الأصلية** | `docs/خط قص وتنظيف الثوم بيانات المشروع وPrompt التصميم.docx` | **محلي فقط** (مستبعد عبر `.gitignore`) |
 | **صفحة الويب التفاعلية (3D)** | `web/index.html` | ملف HTML واحد (`Three.js r128` + `OrbitControls` + `STLLoader`) |
-| **نموذج FreeCAD التصنيعي** | `freecad/Garlic_Cutting_Module_4Lane.FCStd` (`~620 KB`) | **محلي فقط** (55 جسمًا صلبًا بارامتريًا + جدول `Params`) |
-| **ملف التصنيع القياسي STEP** | `freecad/Garlic_Cutting_Module_4Lane.step` (`~17.9 MB`) | **محلي فقط** (جاهز لمراجعة المصنع والـ CAM) |
-| **مجسمات الويب المُصدَّرة من FreeCAD** | `web/cad_models/*.stl` (12 ملف STL ثنائي، `~10.33 MB`) | مرفوعة على GitHub وتُحمَّل كسولًا عند الضغط على `محطة القص (8)` |
+| **نموذج FreeCAD التصنيعي** | `freecad/Garlic_Cutting_Module_4Lane.FCStd` (`~656 KB`) | **محلي فقط** (62 جسمًا صلبًا بارامتريًا + جدول `Params` — **كل الأجزاء متصلة هيكليًا بدون أجزاء طائرة**) |
+| **ملف التصنيع القياسي STEP** | `freecad/Garlic_Cutting_Module_4Lane.step` (`~20.1 MB`) | **محلي فقط** (جاهز لمراجعة المصنع والـ CAM) |
+| **مجسمات الويب المُصدَّرة من FreeCAD** | `web/cad_models/*.stl` (12 ملف STL ثنائي، `~10.89 MB`) | مرفوعة على GitHub وتُحمَّل كسولًا عند الضغط على `محطة القص (8)` |
 | **ملف التجاهل** | `.gitignore` | يستبعد `*.docx`, `*.FCStd`, `*.FCBak`, `*.step`, `*.stp` |
 
 ### هيكل المجلدات المنظّم
@@ -165,4 +165,5 @@ f:\Cutting\
 | 2026-12-31 | تصدير `12` ملف STL ثنائي من FreeCAD ودمجها كسولًا داخل زر `محطة القص (8)` في الويب والنشر على Vercel (`READY`). | `cad_models/*.stl`, `index.html` |
 | 2026-12-31 | إنشاء وتحديث `PROJECT_HANDOFF.md` بملاحظات الوكيل الفنية وسجل التحديثات. | `PROJECT_HANDOFF.md` |
 | 2026-12-31 | تنظيم هيكل المشروع إلى مجلدات (`docs/`, `freecad/`, `web/`) وضبط `rootDirectory: "web"` في Vercel. | `docs/`, `freecad/`, `web/`, `README.md`, `PROJECT_HANDOFF.md` |
+| 2026-12-31 | **إصلاح اتصال الأجزاء الطائرة في FreeCAD (v3 — 62 جسمًا صلبًا):** إضافة حوامل مجاري الجنزير الرأسية، كمرة تحميل مستمرة لجميع كراسي `UCP205` (الدخول والخروج)، جسر تثبيت لكراسي `UCF205` السفلية، 16 عمود تثبيت لكراسي `UCF205` العلوية، أرجل وعوارض حمل سيور التثبيت، أذرع تثبيت أغطية الأقراص، تعليق هود الشفط بالبوابة، وألسنة تثبيت غطاء التروس + إعادة تصدير `.FCStd`/`.step`/`web/cad_models/*.stl`. | `freecad/*`, `web/cad_models/*.stl`, `PROJECT_HANDOFF.md` |
 
